@@ -1,0 +1,1859 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ateliê Criativo — Arte & Artesanato Feito à Mão</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{colors:{craft:{50:'#fdf2f8',100:'#fce7f3',200:'#fbcfe8',300:'#f9a8d4',400:'#f472b6',500:'#ec4899',600:'#db2777',700:'#be185d',800:'#9d174d',900:'#831843'}}}}}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  body{font-family:system-ui,-apple-system,sans-serif;background:#fff1f2}
+  .fade-in{animation:fadeIn .25s ease forwards}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  #toast{position:fixed;bottom:24px;right:24px;z-index:9999;transition:all .3s;pointer-events:none}
+  .line-clamp-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .line-clamp-3{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  #cart-sidebar,#copilot-panel{transition:transform .35s cubic-bezier(.4,0,.2,1)}
+  #cart-sidebar.open{transform:translateX(0)}
+  #cart-sidebar{transform:translateX(100%)}
+  #copilot-panel.open{transform:translateX(0)}
+  #copilot-panel{transform:translateX(100%)}
+  #overlay{transition:opacity .3s}
+  .typing-cursor::after{content:'▍';animation:blink .7s infinite}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+  ::-webkit-scrollbar{width:5px}
+  ::-webkit-scrollbar-track{background:#fce7f3}
+  ::-webkit-scrollbar-thumb{background:#be185d;border-radius:4px}
+  .admin-link{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:8px;color:#fbcfe8;cursor:pointer;transition:all .2s;font-size:.9rem}
+  .admin-link:hover,.admin-link.active{background:#9d174d;color:#fff}
+  .star{color:#f59e0b}
+  .star.empty{color:#d1d5db}
+  input:focus,select:focus,textarea:focus{outline:none;ring:2px solid #be185d}
+  .whatsapp-float{position:fixed;bottom:24px;left:24px;z-index:9998;width:56px;height:56px;border-radius:50%;background:#25d366;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:0 4px 16px rgba(37,211,102,.4);transition:all .3s;cursor:pointer}
+  .whatsapp-float:hover{transform:scale(1.1);box-shadow:0 6px 24px rgba(37,211,102,.5)}
+  @media(max-width:768px){#toast{bottom:80px;right:12px}}
+</style>
+</head>
+<body class="min-h-screen bg-rose-50">
+
+<!-- OVERLAY -->
+<div id="overlay" class="fixed inset-0 bg-black/50 z-40 hidden" onclick="closeAllPanels()"></div>
+
+<!-- TOAST -->
+<div id="toast" style="opacity:0"></div>
+
+<!-- WHATSAPP FLOAT -->
+<a href="https://wa.me/5511999998888?text=Ola!%20Gostaria%20de%20saber%20mais%20sobre%20as%20pecas%20artesanais"
+   target="_blank" class="whatsapp-float" title="Fale conosco pelo WhatsApp">
+  <i class="fab fa-whatsapp"></i>
+</a>
+
+<!-- CART SIDEBAR -->
+<div id="cart-sidebar" class="fixed top-0 right-0 h-full w-96 max-w-full bg-white shadow-2xl z-50 flex flex-col">
+  <div class="p-5 border-b border-rose-100 flex items-center justify-between bg-rose-900 text-white">
+    <h2 class="text-lg font-bold flex items-center gap-2"><i class="fas fa-shopping-basket"></i> Meu Carrinho</h2>
+    <button onclick="closeAllPanels()" class="text-rose-200 hover:text-white text-xl"><i class="fas fa-times"></i></button>
+  </div>
+  <div id="cart-items" class="flex-1 overflow-y-auto p-4"></div>
+  <div id="cart-footer" class="p-5 border-t border-rose-100 bg-rose-50"></div>
+</div>
+
+<!-- COPILOT PANEL -->
+<div id="copilot-panel" class="fixed top-0 right-0 h-full w-[480px] max-w-full bg-white shadow-2xl z-50 flex flex-col">
+  <div class="p-5 border-b flex items-center justify-between bg-gradient-to-r from-rose-800 to-violet-700 text-white">
+    <h2 class="text-lg font-bold flex items-center gap-2"><i class="fas fa-robot"></i> Copilot IA</h2>
+    <button onclick="closeAllPanels()" class="text-rose-200 hover:text-white text-xl"><i class="fas fa-times"></i></button>
+  </div>
+  <div id="copilot-tabs" class="flex border-b border-gray-200">
+    <button onclick="switchCopilotTab('desc')" id="tab-desc" class="flex-1 py-3 text-sm font-medium text-rose-700 border-b-2 border-rose-600 bg-rose-50">
+      <i class="fas fa-magic mr-1"></i>Gerar Descricao
+    </button>
+    <button onclick="switchCopilotTab('analytics')" id="tab-analytics" class="flex-1 py-3 text-sm font-medium text-gray-500 hover:text-rose-700">
+      <i class="fas fa-chart-line mr-1"></i>Analise de Vendas
+    </button>
+  </div>
+  <div id="copilot-content" class="flex-1 overflow-y-auto p-5"></div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <!-- HEADER (public) -->
+  <header id="public-header" class="bg-rose-900 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4">
+      <div class="flex items-center justify-between h-16">
+        <button onclick="navigate('catalog')" class="flex items-center gap-3 hover:opacity-80 transition-opacity">
+          <div class="w-9 h-9 bg-rose-500 rounded-full flex items-center justify-center text-white font-bold text-lg">🎨</div>
+          <div><span class="text-xl font-bold">Ateliê Criativo</span><span class="text-rose-300 text-xs block -mt-1">Arte &amp; Artesanato Feito à Mão</span></div>
+        </button>
+        <nav class="hidden md:flex items-center gap-6 text-sm">
+          <button onclick="navigate('catalog')" class="hover:text-rose-300 transition-colors font-medium">Catálogo</button>
+        </nav>
+        <div class="flex items-center gap-3">
+          <button onclick="openCart()" class="relative p-2 hover:text-rose-300 transition-colors">
+            <i class="fas fa-shopping-basket text-lg"></i>
+            <span id="cart-badge" class="absolute -top-1 -right-1 bg-rose-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold hidden">0</span>
+          </button>
+          <div id="user-menu" class="flex items-center gap-2"></div>
+        </div>
+      </div>
+      <div id="top-categories-bar" class="hidden md:flex items-center justify-center gap-10 py-2 border-t border-rose-800 text-sm"></div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main id="main-content" class="min-h-screen"></main>
+
+  <!-- FOOTER -->
+  <footer id="public-footer" class="bg-rose-900 text-rose-200 mt-16">
+    <div class="max-w-7xl mx-auto px-4 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div>
+        <div class="text-white font-bold text-lg mb-3">🎨 Ateliê Criativo</div>
+        <p class="text-sm leading-relaxed">Artesanato feito com amor e dedicacao. Pecas unicas, presentes personalizados e decoracao artesanal para tornar sua vida mais bela e genuina.</p>
+      </div>
+      <div>
+        <div class="text-white font-semibold mb-3">Categorias</div>
+        <ul class="space-y-1 text-sm" id="footer-cat-list"></ul>
+      </div>
+      <div>
+        <div class="text-white font-semibold mb-3">Informacoes</div>
+        <ul class="space-y-1 text-sm">
+          <li>Frete gratis acima de R$ 200</li>
+          <li>Entrega em todo Brasil</li>
+          <li>Pecas artesanais exclusivas</li>
+          <li>Embalagem para presente</li>
+        </ul>
+      </div>
+      <div>
+        <div class="text-white font-semibold mb-3">Contato</div>
+        <ul class="space-y-1 text-sm">
+          <li><i class="fas fa-envelope mr-2"></i>contato@ateliecriativo.com.br</li>
+          <li><i class="fas fa-phone mr-2"></i>(11) 99999-8888</li>
+          <li><i class="fab fa-instagram mr-2"></i>@ateliecriativo.br</li>
+          <li><i class="fab fa-whatsapp mr-2"></i>(11) 99999-8888</li>
+        </ul>
+      </div>
+    </div>
+    <div class="border-t border-rose-800 text-center py-4 text-xs text-rose-400">
+      &copy; 2026 Atelie Criativo. Arte que transforma lares.
+    </div>
+  </footer>
+</div>
+
+<script>
+// ============================================================
+// DEFAULT DATA
+// ============================================================
+const DEFAULT_CATEGORIES = ['Cerâmica','Bordado','Pintura','Madeira','Velas & Sabonetes','Cestaria','Decoração','Bijuterias'];
+function getCategories(){return DB.g('categories')||DEFAULT_CATEGORIES}
+
+const ALL_TECHNIQUES = ['Cerâmica Modelada','Pintura à Mão','Crochê','Macramê','Patchwork','Feltro','Bordado Livre','Tecelagem'];
+
+const DEFAULT_PRODUCTS = [
+  {id:'p1',name:'Vaso de Cerâmica Pintado à Mão',description:'Vaso decorativo em cerâmica artesanal com pintura floral feita totalmente à mão. Cada peca e unica, com detalhes em relevo e esmaltacao brilhante. Ideal para decorar salas, varandas e jardins internos.',price:89.90,originalPrice:119.90,category:'Cerâmica',tags:['vaso','ceramica','pintado','mao','decoracao'],brand:'Ateliê Cerâmico',technique:'Cerâmica Modelada',artisan:'Dona Maria',unitType:'un',unitQty:1,materials:'Cerâmica, Esmalte, Tinta acrilica',isUnique:true,images:['https://picsum.photos/seed/vaso-ceramica/600/500','https://picsum.photos/seed/vaso-ceramica2/600/500'],stock:8,sku:'CER-001',rating:4.9,reviews:34,featured:true,active:true,createdAt:'2024-10-01'},
+  {id:'p2',name:'Caneca Artesanal com Flor de Barro',description:'Caneca de cerâmica artesanal com modelagem manual e flor de barro aplicada na alca. Capacidade 300ml. Apropriada para bebidas quentes e frias. Peca unica.',price:49.90,originalPrice:null,category:'Cerâmica',tags:['caneca','artesanal','ceramica','barro','flor'],brand:'Ateliê Cerâmico',technique:'Cerâmica Modelada',artisan:'Dona Maria',unitType:'un',unitQty:1,materials:'Cerâmica, Esmalte atoxico',isUnique:true,images:['https://picsum.photos/seed/caneca-ceramica/600/500','https://picsum.photos/seed/caneca-ceramica2/600/500'],stock:12,sku:'CER-002',rating:4.8,reviews:27,featured:true,active:true,createdAt:'2024-10-05'},
+  {id:'p3',name:'Prato Decorativo Pintado em Cerâmica',description:'Prato decorativo de cerâmica com pintura manual de passaros e flores do Campo. 25cm de diametro. Perfeito para decoracao de parede ou aparador.',price:69.90,originalPrice:85.90,category:'Cerâmica',tags:['prato','decorativo','ceramica','pintado','passaro'],brand:'Ateliê Cerâmico',technique:'Pintura à Mão',artisan:'Dona Maria',unitType:'un',unitQty:1,materials:'Cerâmica, Tinta vitrea',isUnique:true,images:['https://picsum.photos/seed/prato-ceramica/600/500','https://picsum.photos/seed/prato-ceramica2/600/500'],stock:6,sku:'CER-003',rating:4.7,reviews:19,featured:false,active:true,createdAt:'2024-09-15'},
+  {id:'p4',name:'Toalha de Mesa Bordada à Mão',description:'Toalha de mesa em algodao 100% com bordado richelieu feito inteiramente a mao. Motivo floral com margaridas e folhas. 1,50m x 2,50m. Lavagem delicada.',price:159.90,originalPrice:199.90,category:'Bordado',tags:['toalha','mesa','bordada','mao','richelieu','algodao'],brand:'Bordados da Vovo',technique:'Bordado Livre',artisan:'Seu Joaquim',unitType:'un',unitQty:1,materials:'Algodao, Linha de bordar',isUnique:false,images:['https://picsum.photos/seed/toalha-bordada/600/500','https://picsum.photos/seed/toalha-bordada2/600/500'],stock:5,sku:'BOR-001',rating:4.9,reviews:42,featured:true,active:true,createdAt:'2024-10-10'},
+  {id:'p5',name:'Pano de Prato Bordado Decorativo',description:'Jogo com 3 panos de prato em algodao cru com bordados decorativos de galinhas, flores e frutas. Medida 40x60cm. Alegre e funcional para sua cozinha.',price:39.90,originalPrice:null,category:'Bordado',tags:['pano','prato','bordado','decorativo','algodao','cozinha'],brand:'Bordados da Vovo',technique:'Bordado Livre',artisan:'Seu Joaquim',unitType:'un',unitQty:1,materials:'Algodao cru, Linha colorida',isUnique:false,images:['https://picsum.photos/seed/pano-prato/600/500','https://picsum.photos/seed/pano-prato2/600/500'],stock:20,sku:'BOR-002',rating:4.6,reviews:31,featured:false,active:true,createdAt:'2024-09-25'},
+  {id:'p6',name:'Quadro Pintura em Aquarela Flores',description:'Pintura original em aquarela sobre papel 300g/m2. Flores silvestres em tons pastel. Moldura de madeira clara. Tamanho 30x40cm. Acompanha certificado de autenticidade.',price:129.90,originalPrice:169.90,category:'Pintura',tags:['quadro','aquarela','flores','pintura','moldura'],brand:'Ateliê de Arte',technique:'Pintura à Mão',artisan:'Clara Luz',unitType:'un',unitQty:1,materials:'Papel 300g, Tinta aquarela, Moldura de madeira',isUnique:true,images:['https://picsum.photos/seed/quadro-aquarela/600/500','https://picsum.photos/seed/quadro-aquarela2/600/500'],stock:3,sku:'PIN-001',rating:4.9,reviews:56,featured:true,active:true,createdAt:'2024-10-15'},
+  {id:'p7',name:'Tela Decorativa Abstrata Azul',description:'Pintura acrilica abstrata em tela esticada em chassi de madeira. Tons de azul, turquesa e dourado. Tamanho 60x40cm. Peca unica e exclusiva.',price:199.90,originalPrice:null,category:'Pintura',tags:['tela','abstrata','azul','acrilica','decorativa'],brand:'Ateliê de Arte',technique:'Pintura à Mão',artisan:'Clara Luz',unitType:'un',unitQty:1,materials:'Tela, Tinta acrilica',isUnique:true,images:['https://picsum.photos/seed/tela-azul/600/500','https://picsum.photos/seed/tela-azul2/600/500'],stock:2,sku:'PIN-002',rating:4.8,reviews:23,featured:true,active:true,createdAt:'2024-09-30'},
+  {id:'p8',name:'Caixa de Madeira Entalhada',description:'Caixa em madeira de cedro entalhada a mao com motivos nordestinos. Tampa com encaixe perfeito. Ideal para guardar joias, memorias ou como objeto decorativo. 20x15x10cm.',price:89.90,originalPrice:null,category:'Madeira',tags:['caixa','madeira','entalhada','cedro','decorativa'],brand:'Arte em Madeira',technique:'Cerâmica Modelada',artisan:'Pedro Artesao',unitType:'un',unitQty:1,materials:'Cedro, Cera natural',isUnique:false,images:['https://picsum.photos/seed/caixa-madeira/600/500','https://picsum.photos/seed/caixa-madeira2/600/500'],stock:10,sku:'MAD-001',rating:4.7,reviews:38,featured:true,active:true,createdAt:'2024-10-08'},
+  {id:'p9',name:'Porta-Retratos de Madeira Pião',description:'Porta-retratos em madeira macica trabalhada com torno mecânico (torno de madeira). Design unico em formato de piao. Comporta foto 10x15cm.',price:59.90,originalPrice:79.90,category:'Madeira',tags:['porta-retratos','madeira','piao','torno','artesanal'],brand:'Arte em Madeira',technique:'Cerâmica Modelada',artisan:'Pedro Artesao',unitType:'un',unitQty:1,materials:'Madeira macica, Verniz',isUnique:false,images:['https://picsum.photos/seed/porta-retrato/600/500','https://picsum.photos/seed/porta-retrato2/600/500'],stock:15,sku:'MAD-002',rating:4.5,reviews:21,featured:false,active:true,createdAt:'2024-08-25'},
+  {id:'p10',name:'Vela Aromática Lavanda 200g',description:'Vela artesanal de cera de soja 100% natural com essencia de lavanda francesa. Queima de ate 40 horas. Frasco de vidro reciclado decorado com cordao e tag artesanal.',price:34.90,originalPrice:44.90,category:'Velas & Sabonetes',tags:['vela','aromatica','lavanda','cera','soja','natural'],brand:'Aromas do Lar',technique:'Cerâmica Modelada',artisan:'Dona Maria',unitType:'un',unitQty:1,materials:'Cera de soja, Essencia de lavanda, Vidro',isUnique:false,images:['https://picsum.photos/seed/vela-lavanda/600/500','https://picsum.photos/seed/vela-lavanda2/600/500'],stock:30,sku:'VEL-001',rating:4.8,reviews:67,featured:true,active:true,createdAt:'2024-10-20'},
+  {id:'p11',name:'Sabonete Artesanal Erva Doce',description:'Sabonete artesanal em barra feito com glicerina vegetal, oleo essencial de erva doce e petals de calêndula. Hidrata e perfuma suavemente. 100g.',price:12.90,originalPrice:null,category:'Velas & Sabonetes',tags:['sabonete','artesanal','erva','doce','glicerina','natural'],brand:'Aromas do Lar',technique:'Cerâmica Modelada',artisan:'Dona Maria',unitType:'un',unitQty:1,materials:'Glicerina vegetal, Oleo essencial, Petalas',isUnique:false,images:['https://picsum.photos/seed/sabonete-erva/600/500','https://picsum.photos/seed/sabonete-erva2/600/500'],stock:50,sku:'VEL-002',rating:4.5,reviews:44,featured:false,active:true,createdAt:'2024-09-28'},
+  {id:'p12',name:'Cesto de Palha Trançada',description:'Cesto artesanal trançado em palha de milho e taboa. Reforcado com arame reciclado. Ideal para pao, frutas ou decoracao. 30cm de diametro.',price:69.90,originalPrice:null,category:'Cestaria',tags:['cesto','palha','trancada','decorativo','artesanal'],brand:'Trancas do Sertao',technique:'Tecelagem',artisan:'Lucia Trancadeira',unitType:'un',unitQty:1,materials:'Palha de milho, Taboa, Arame',isUnique:false,images:['https://picsum.photos/seed/cesto-palha/600/500','https://picsum.photos/seed/cesto-palha2/600/500'],stock:14,sku:'CES-001',rating:4.6,reviews:29,featured:true,active:true,createdAt:'2024-10-05'},
+  {id:'p13',name:'Chapéu de Palha Decorativo',description:'Chapeu de palha artesanal com fita colorida e flores secas. Decoracao tipica nordestina. Tamanho unico ajustavel. Perfeito para decoracao ou uso em dias quentes.',price:49.90,originalPrice:59.90,category:'Cestaria',tags:['chapeu','palha','decorativo','fita','flores'],brand:'Trancas do Sertao',technique:'Tecelagem',artisan:'Lucia Trancadeira',unitType:'un',unitQty:1,materials:'Palha, Fita, Flores secas',isUnique:false,images:['https://picsum.photos/seed/chapeu-palha/600/500','https://picsum.photos/seed/chapeu-palha2/600/500'],stock:18,sku:'CES-002',rating:4.5,reviews:18,featured:false,active:true,createdAt:'2024-09-22'},
+  {id:'p14',name:'Móbile de Mandala em Crochê',description:'Mandala em croche com fios coloridos e miçangas de madeira. Suspensa em aro de bambu. Movimento suave ao vento. 40cm de diametro. Decoracao encantadora.',price:79.90,originalPrice:99.90,category:'Decoração',tags:['mobile','mandala','croche','fios','bambu','colorido'],brand:'Encantos do Lar',technique:'Crochê',artisan:'Luzia Croche',unitType:'un',unitQty:1,materials:'Fio de algodao, Miçangas, Bambu',isUnique:false,images:['https://picsum.photos/seed/mandala-croche/600/500','https://picsum.photos/seed/mandala-croche2/600/500'],stock:9,sku:'DEC-001',rating:4.8,reviews:36,featured:true,active:true,createdAt:'2024-10-12'}
+  ,{id:'p15',name:'Enfeite de Parede em Macramê',description:'Painel decorativo em macrame com franjas e nos ornamentais. Fio de algodao 100% natural. 60x40cm. Pendente em vara de madeira reciclada. Estilo boho.',price:89.90,originalPrice:null,category:'Decoração',tags:['macrame','parede','enfeite','algodao','boho','decoracao'],brand:'Encantos do Lar',technique:'Macramê',artisan:'Luzia Croche',unitType:'un',unitQty:1,materials:'Fio de algodao, Madeira reciclada',isUnique:false,images:['https://picsum.photos/seed/macrame-parede/600/500','https://picsum.photos/seed/macrame-parede2/600/500'],stock:11,sku:'DEC-002',rating:4.7,reviews:28,featured:true,active:true,createdAt:'2024-09-05'},
+  {id:'p16',name:'Almofada de Patchwork Florido',description:'Almofada confeccionada em patchwork com retalhos de tecidos floridos. Enchimento em fibra siliconada. 45x45cm. Tampa com ziper para lavagem. Alegre e sustentavel.',price:59.90,originalPrice:null,category:'Decoração',tags:['almofada','patchwork','florido','tecido','sustentavel'],brand:'Encantos do Lar',technique:'Patchwork',artisan:'Luzia Croche',unitType:'un',unitQty:1,materials:'Retalhos de tecido, Fibra siliconada',isUnique:false,images:['https://picsum.photos/seed/almofada-patchwork/600/500','https://picsum.photos/seed/almofada-patchwork2/600/500'],stock:16,sku:'DEC-003',rating:4.6,reviews:22,featured:false,active:true,createdAt:'2024-09-12'},
+  {id:'p17',name:'Boneca de Feltro Artesanal',description:'Boneca de feltro 100% artesanal com vestido colorido e lacinho. 30cm de altura. Projeto exclusivo com roupas removiveis. Estimula a imaginacao das criancas.',price:45.90,originalPrice:55.90,category:'Decoração',tags:['boneca','feltro','artesanal','colorida','infantil'],brand:'Encantos do Lar',technique:'Feltro',artisan:'Luzia Croche',unitType:'un',unitQty:1,materials:'Feltro, Linha, Enchimento',isUnique:false,images:['https://picsum.photos/seed/boneca-feltro/600/500','https://picsum.photos/seed/boneca-feltro2/600/500'],stock:22,sku:'DEC-004',rating:4.9,reviews:51,featured:true,active:true,createdAt:'2024-10-25'},
+  {id:'p18',name:'Pulseira de Miçangas e Pedras',description:'Pulseira artesanal com miçangas de vidro, pedras naturais e fecho de aco inoxidavel. Design exclusivo com 20cm. Acompanha embalagem artesanal.',price:29.90,originalPrice:null,category:'Bijuterias',tags:['pulseira','miçangas','pedras','artesanal','colorida'],brand:'Arte & Moda',technique:'Cerâmica Modelada',artisan:'Mara Biju',unitType:'un',unitQty:1,materials:'Miçangas de vidro, Pedras naturais, Aco',isUnique:false,images:['https://picsum.photos/seed/pulseira-micangas/600/500','https://picsum.photos/seed/pulseira-micangas2/600/500'],stock:25,sku:'BIJ-001',rating:4.5,reviews:33,featured:false,active:true,createdAt:'2024-09-08'},
+  {id:'p19',name:'Colar de Sementes da Amazônia',description:'Colar longo com sementes nativas da Amazonia (jarina, açaí e olho de boi) e contas de madeira. 80cm de comprimento. Sustentavel e unico.',price:69.90,originalPrice:89.90,category:'Bijuterias',tags:['colar','sementes','amazonia','natural','sustentavel'],brand:'Arte & Moda',technique:'Cerâmica Modelada',artisan:'Mara Biju',unitType:'un',unitQty:1,materials:'Sementes de jarina, Açaí, Madeira',isUnique:false,images:['https://picsum.photos/seed/colar-sementes/600/500','https://picsum.photos/seed/colar-sementes2/600/500'],stock:12,sku:'BIJ-002',rating:4.7,reviews:42,featured:true,active:true,createdAt:'2024-10-30'},
+  {id:'p20',name:'Brinco Artesanal em Prata',description:'Brinco artesanal em prata 950 com design de folhas. Peso leve, confortavel para uso diario. Fabricacao 100% manual. Par unico.',price:89.90,originalPrice:null,category:'Bijuterias',tags:['brinco','prata','artesanal','folha','manual'],brand:'Arte & Moda',technique:'Cerâmica Modelada',artisan:'Mara Biju',unitType:'par',unitQty:1,materials:'Prata 950',isUnique:true,images:['https://picsum.photos/seed/brinco-prata/600/500','https://picsum.photos/seed/brinco-prata2/600/500'],stock:5,sku:'BIJ-003',rating:4.9,reviews:58,featured:true,active:true,createdAt:'2024-10-18'},
+  {id:'p21',name:'Cesta de Páscoa Decorativa',description:'Cesta artesanal de cipó revestida com tecido estampado e lacinho de fita. Ideal para presentear. 25x20cm. Embalagem inclusa.',price:39.90,originalPrice:49.90,category:'Cestaria',tags:['cesta','pascoa','decorativa','tecido','presente'],brand:'Trancas do Sertao',technique:'Tecelagem',artisan:'Lucia Trancadeira',unitType:'un',unitQty:1,materials:'Cipo, Tecido, Fita',isUnique:false,images:['https://picsum.photos/seed/cesta-pascoa/600/500','https://picsum.photos/seed/cesta-pascoa2/600/500'],stock:18,sku:'CES-003',rating:4.6,reviews:15,featured:false,active:true,createdAt:'2024-08-10'},
+  {id:'p22',name:'Tapete de Retalhos Colorido',description:'Tapete artesanal feito com retalhos de tecido em tear manual. Cores vibrantes e desenhos geometricos. 80x120cm. Lavavel, resistente e sustentavel.',price:129.90,originalPrice:169.90,category:'Decoração',tags:['tapete','retalhos','colorido','tear','sustentavel'],brand:'Encantos do Lar',technique:'Tecelagem',artisan:'Luzia Croche',unitType:'un',unitQty:1,materials:'Retalhos de tecido, Linha',isUnique:false,images:['https://picsum.photos/seed/tapete-retalhos/600/500','https://picsum.photos/seed/tapete-retalhos2/600/500'],stock:7,sku:'DEC-005',rating:4.8,reviews:39,featured:false,active:true,createdAt:'2024-08-18'},
+  {id:'p23',name:'Kit Sabonetes Artesanais 3 Un',description:'Kit com 3 sabonetes artesanais: lavanda, alecrim e camomila. Embalados em papel kraft com lacinho. Presente perfeito! 90g cada.',price:34.90,originalPrice:null,category:'Velas & Sabonetes',tags:['kit','sabonete','artesanal','presente','natural'],brand:'Aromas do Lar',technique:'Cerâmica Modelada',artisan:'Dona Maria',unitType:'un',unitQty:1,materials:'Glicerina vegetal, Oleos essenciais',isUnique:false,images:['https://picsum.photos/seed/kit-sabonetes/600/500','https://picsum.photos/seed/kit-sabonetes2/600/500'],stock:35,sku:'VEL-003',rating:4.7,reviews:61,featured:true,active:true,createdAt:'2024-09-18'},
+  {id:'p24',name:'Jogo de Cestas Organizadoras',description:'Tres cestas organizadoras em fibra de bananeira trançada. Tamanhos P, M e G. Empilhaveis e versateis para organizacao da casa. Sustentavel.',price:89.90,originalPrice:null,category:'Cestaria',tags:['cesta','organizadora','fibra','bananeira','sustentavel'],brand:'Trancas do Sertao',technique:'Tecelagem',artisan:'Lucia Trancadeira',unitType:'un',unitQty:1,materials:'Fibra de bananeira',isUnique:false,images:['https://picsum.photos/seed/cestas-organizadoras/600/500','https://picsum.photos/seed/cestas-organizadoras2/600/500'],stock:20,sku:'CES-004',rating:4.6,reviews:25,featured:false,active:true,createdAt:'2024-09-20'}
+];
+
+
+
+const DEFAULT_USERS = [
+  {id:'u1',name:'Administrador(a)',email:'admin@ateliecriativo.com',password:'admin123',role:'admin',avatar:'AD'},
+  {id:'u2',name:'Vendedor(a)',email:'vendedor@ateliecriativo.com',password:'vend123',role:'seller',avatar:'VE'},
+  {id:'u3',name:'Convidado(a)',email:'convidado@ateliecriativo.com',password:'conv123',role:'guest',avatar:'CO'}
+];
+
+const DEFAULT_CUSTOMERS = [
+  {id:'c1',name:'Ana Artesã',email:'ana@email.com',phone:'(11) 99123-4567',city:'Sao Paulo',state:'SP',orders:['o1','o3','o8'],totalSpent:349.70,createdAt:'2024-08-10'},
+  {id:'c2',name:'Carla Decoradora',email:'carla@email.com',phone:'(21) 98765-4321',city:'Rio de Janeiro',state:'RJ',orders:['o2','o6'],totalSpent:289.80,createdAt:'2024-09-02'},
+  {id:'c3',name:'Beatriz Colecionadora',email:'beatriz@email.com',phone:'(31) 97654-3210',city:'Belo Horizonte',state:'MG',orders:['o4','o9'],totalSpent:476.70,createdAt:'2024-09-18'},
+  {id:'c4',name:'Daniela Presenteira',email:'daniela@email.com',phone:'(41) 96543-2109',city:'Curitiba',state:'PR',orders:['o5'],totalSpent:259.80,createdAt:'2024-10-05'},
+  {id:'c5',name:'Fernanda Artesã',email:'fernanda@email.com',phone:'(51) 95432-1098',city:'Porto Alegre',state:'RS',orders:['o7','o10','o11'],totalSpent:693.40,createdAt:'2024-10-20'},
+  {id:'c6',name:'Lucia Artista',email:'lucia@email.com',phone:'(85) 94321-0987',city:'Fortaleza',state:'CE',orders:['o12'],totalSpent:345.70,createdAt:'2024-11-01'},
+  {id:'c7',name:'Roberta Criativa',email:'roberta@email.com',phone:'(71) 93210-9876',city:'Salvador',state:'BA',orders:['o13','o14'],totalSpent:419.80,createdAt:'2024-11-12'},
+  {id:'c8',name:'Marina Estilista',email:'marina@email.com',phone:'(62) 92109-8765',city:'Goiania',state:'GO',orders:['o15'],totalSpent:129.90,createdAt:'2024-11-20'}
+];
+
+const DEFAULT_ORDERS = [
+  {id:'o1',customerId:'c1',customerName:'Ana Artesã',items:[{productId:'p1',name:'Vaso de Cerâmica',qty:1,price:89.90},{productId:'p10',name:'Vela Aromática Lavanda',qty:2,price:34.90}],subtotal:159.70,shipping:0,total:159.70,status:'entregue',payment:'cartao',createdAt:'2024-08-15'},
+  {id:'o2',customerId:'c2',customerName:'Carla Decoradora',items:[{productId:'p14',name:'Móbile Mandala Crochê',qty:1,price:79.90},{productId:'p6',name:'Quadro Aquarela Flores',qty:1,price:129.90}],subtotal:209.80,shipping:0,total:209.80,status:'entregue',payment:'pix',createdAt:'2024-09-05'},
+  {id:'o3',customerId:'c1',customerName:'Ana Artesã',items:[{productId:'p4',name:'Toalha Mesa Bordada',qty:1,price:159.90}],subtotal:159.80,shipping:0,total:159.80,status:'entregue',payment:'boleto',createdAt:'2024-09-15'},
+  {id:'o4',customerId:'c3',customerName:'Beatriz Colecionadora',items:[{productId:'p7',name:'Tela Abstrata Azul',qty:1,price:199.90},{productId:'p19',name:'Colar Sementes Amazônia',qty:1,price:69.90}],subtotal:269.80,shipping:0,total:269.80,status:'entregue',payment:'cartao',createdAt:'2024-09-22'},
+  {id:'o5',customerId:'c4',customerName:'Daniela Presenteira',items:[{productId:'p23',name:'Kit Sabonetes 3 Un',qty:2,price:34.90},{productId:'p20',name:'Brinco Artesanal Prata',qty:1,price:89.90}],subtotal:159.70,shipping:0,total:159.70,status:'entregue',payment:'pix',createdAt:'2024-10-08'},
+  {id:'o6',customerId:'c2',customerName:'Carla Decoradora',items:[{productId:'p8',name:'Caixa Madeira Entalhada',qty:1,price:89.90},{productId:'p15',name:'Painel Macramê Parede',qty:1,price:89.90}],subtotal:179.80,shipping:0,total:179.80,status:'entregue',payment:'cartao',createdAt:'2024-10-18'},
+  {id:'o7',customerId:'c5',customerName:'Fernanda Artesã',items:[{productId:'p12',name:'Cesto Palha Trançada',qty:2,price:69.90},{productId:'p9',name:'Porta-Retratos Pião',qty:2,price:59.90}],subtotal:259.60,shipping:0,total:259.60,status:'entregue',payment:'pix',createdAt:'2024-10-25'},
+  {id:'o8',customerId:'c1',customerName:'Ana Artesã',items:[{productId:'p2',name:'Caneca Flor de Barro',qty:1,price:49.90},{productId:'p21',name:'Cesta Páscoa Decorativa',qty:1,price:39.90}],subtotal:89.80,shipping:0,total:89.80,status:'enviado',payment:'cartao',createdAt:'2024-11-02'},
+  {id:'o9',customerId:'c3',customerName:'Beatriz Colecionadora',items:[{productId:'p17',name:'Boneca Feltro Artesanal',qty:1,price:45.90},{productId:'p22',name:'Tapete Retalhos Colorido',qty:1,price:129.90}],subtotal:175.80,shipping:0,total:175.80,status:'enviado',payment:'pix',createdAt:'2024-11-08'},
+  {id:'o10',customerId:'c5',customerName:'Fernanda Artesã',items:[{productId:'p5',name:'Pano Prato Bordado Decorativo',qty:2,price:39.90}],subtotal:79.80,shipping:0,total:79.80,status:'processando',payment:'boleto',createdAt:'2024-11-15'},
+  {id:'o11',customerId:'c5',customerName:'Fernanda Artesã',items:[{productId:'p1',name:'Vaso Cerâmica Pintado',qty:1,price:89.90},{productId:'p18',name:'Pulseira Miçangas Pedras',qty:2,price:29.90}],subtotal:149.70,shipping:0,total:149.70,status:'processando',payment:'cartao',createdAt:'2024-11-20'},
+  {id:'o12',customerId:'c6',customerName:'Lucia Artista',items:[{productId:'p3',name:'Prato Decorativo Cerâmica',qty:1,price:69.90},{productId:'p11',name:'Sabonete Artesanal Erva Doce',qty:3,price:12.90},{productId:'p24',name:'Jogo Cestas Organizadoras',qty:1,price:89.90}],subtotal:198.50,shipping:0,total:198.50,status:'pendente',payment:'pix',createdAt:'2024-11-25'},
+  {id:'o13',customerId:'c7',customerName:'Roberta Criativa',items:[{productId:'p16',name:'Almofada Patchwork',qty:1,price:59.90},{productId:'p14',name:'Móbile Mandala Crochê',qty:1,price:79.90},{productId:'p16',name:'Almofada Patchwork',qty:1,price:59.90}],subtotal:199.70,shipping:0,total:199.70,status:'entregue',payment:'cartao',createdAt:'2024-11-10'},
+  {id:'o14',customerId:'c7',customerName:'Roberta Criativa',items:[{productId:'p2',name:'Caneca Flor de Barro',qty:2,price:49.90},{productId:'p13',name:'Chapéu Palha Decorativo',qty:1,price:49.90}],subtotal:149.70,shipping:0,total:149.70,status:'enviado',payment:'pix',createdAt:'2024-11-22'},
+  {id:'o15',customerId:'c8',customerName:'Marina Estilista',items:[{productId:'p5',name:'Pano Prato Bordado',qty:2,price:39.90}],subtotal:79.80,shipping:0,total:79.80,status:'pendente',payment:'boleto',createdAt:'2024-11-28'}
+];
+
+// ============================================================
+// DB - localStorage
+// ============================================================
+const DB = {
+  g(k){try{return JSON.parse(localStorage.getItem('ac_'+k))}catch{return null}},
+  s(k,v){localStorage.setItem('ac_'+k,JSON.stringify(v))},
+  products(){return this.g('products')||DEFAULT_PRODUCTS},
+  setProducts(v){this.s('products',v)},
+  orders(){return this.g('orders')||DEFAULT_ORDERS},
+  setOrders(v){this.s('orders',v)},
+  customers(){return this.g('customers')||DEFAULT_CUSTOMERS},
+  setCustomers(v){this.s('customers',v)},
+  users(){return this.g('users')||DEFAULT_USERS},
+  cart(){return this.g('cart')||[]},
+  setCart(v){this.s('cart',v)},
+  currentUser(){return this.g('currentUser')},
+  setCurrentUser(v){this.s('currentUser',v)},
+  filters(){return this.g('filters')||{category:'',technique:'',brand:'',search:'',sort:'featured'}},
+  setFilters(v){this.s('filters',v)},
+};
+
+// ============================================================
+// STATE
+// ============================================================
+let State = {
+  view:'catalog',
+  productId:null,
+  adminSection:'dashboard',
+  editProductId:null,
+  editingCategory:null,
+  copilotTab:'desc',
+};
+
+// ============================================================
+// UTILS
+// ============================================================
+function fmt(n){return'R$ '+Number(n).toFixed(2).replace('.',',').replace(/\B(?=(\d{3})+(?!\d))/g,'.')}
+function genId(){return Date.now().toString(36)+Math.random().toString(36).substr(2,5)}
+function showToast(msg,type='success'){
+  const t=document.getElementById('toast');
+  const colors={success:'bg-rose-600',error:'bg-red-600',info:'bg-blue-600',warn:'bg-amber-600'};
+  t.innerHTML=('<div class="px-5 py-3 rounded-xl text-white text-sm font-medium shadow-lg '+(colors[type]||colors.success)+' flex items-center gap-2"><i class="fas '+(type==='success'?'fa-check-circle':type==='error'?'fa-exclamation-circle':type==='warn'?'fa-exclamation-triangle':'fa-info-circle')+'"></i>'+msg+'</div>');
+  t.style.opacity='1';
+  setTimeout(function(){t.style.opacity='0'},3000);
+}
+function stars(r){return[1,2,3,4,5].map(function(i){return'<i class="fas fa-star '+(i<=Math.round(r)?'text-amber-400':'text-gray-300')+' text-xs"></i>'}).join('')}
+function formatDate(d){return new Date(d).toLocaleDateString('pt-BR')}
+function statusBadge(s){const c={entregue:'bg-rose-100 text-rose-700',enviado:'bg-blue-100 text-blue-700',processando:'bg-yellow-100 text-yellow-700',pendente:'bg-orange-100 text-orange-700',cancelado:'bg-red-100 text-red-700'};return'<span class="px-2 py-0.5 rounded-full text-xs font-medium '+(c[s]||'bg-gray-100 text-gray-600')+'">'+(s.charAt(0).toUpperCase()+s.slice(1))+'</span>'}
+function isAdmin(){const u=DB.currentUser();return u&&u.role==='admin'}
+function isSeller(){const u=DB.currentUser();return u&&(u.role==='seller'||u.role==='admin')}
+function isAdmRole(u){return u&&(u.role==='admin'||u.role==='seller')}
+
+function getAllBrands(){return[...new Set(DB.products().filter(function(p){return p.brand}).map(function(p){return p.brand}))].sort()}
+function getAllTechniques(){return[...new Set(DB.products().filter(function(p){return p.technique}).map(function(p){return p.technique}))].sort()}
+
+function iconForCat(c){
+  const icons={'Cerâmica':'fa-paintbrush','Bordado':'fa-scroll','Pintura':'fa-palette','Madeira':'fa-tree','Velas & Sabonetes':'fa-fire','Cestaria':'fa-basket-shopping','Decoração':'fa-house','Bijuterias':'fa-gem'};
+  return icons[c]||'fa-star';
+}
+
+function renderCategoryNavs(){
+  var cats=getCategories();
+  var topCats=getTopCategories();
+  var bar=document.getElementById('top-categories-bar');
+  if(bar&&topCats.length) bar.innerHTML='<span class="text-rose-300 font-medium">Mais buscados:</span> '+topCats.map(function(c){
+    return '<button onclick="filterCategory(\''+c+'\')" class="hover:text-white transition-colors font-medium tracking-wide">'+c+'</button>';
+  }).join('');
+  var ftr=document.getElementById('footer-cat-list');
+  if(ftr) ftr.innerHTML=cats.map(function(c){
+    return '<li><button onclick="filterCategory(\''+c+'\')" class="hover:text-white">'+c+'</button></li>';
+  }).join('');
+}
+
+// ============================================================
+// ROUTER
+// ============================================================
+function navigate(view,params){
+  params=params||{};
+  const user=DB.currentUser();
+  if(view.startsWith('admin')&&!user){navigate('login');return}
+  if(view.startsWith('admin')&&user&&user.role==='guest'){showToast('Sem permissao para esta area','error');return}
+  if(view==='admin'&&user&&user.role==='seller'){State.adminSection='products';State.view='admin';render();return}
+  State.view=view;
+  Object.assign(State,params);
+  render();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// Gift wrap toggle
+document.addEventListener('change',function(e){
+  if(e.target&&e.target.name==='giftWrap'){
+    const area=document.getElementById('gift-message-area');
+    if(area) area.classList.toggle('hidden',!e.target.checked);
+  }
+});
+
+function render(){
+  const isAdm=State.view==='admin';
+  document.getElementById('public-header').style.display=isAdm?'none':'block';
+  document.getElementById('public-footer').style.display=isAdm?'none':'block';
+  renderUserMenu();
+  renderCartBadge();
+  const mc=document.getElementById('main-content');
+  switch(State.view){
+    case 'catalog':mc.innerHTML=renderCatalog();break;
+    case 'product':mc.innerHTML=renderProductDetail(State.productId);break;
+    case 'cart':mc.innerHTML=renderCartPage();break;
+    case 'checkout':mc.innerHTML=renderCheckout();break;
+    case 'confirmation':mc.innerHTML=renderConfirmation(State.orderId);break;
+    case 'login':mc.innerHTML=renderLogin();break;
+    case 'admin':mc.innerHTML=renderAdmin();renderAdminSection();break;
+    default:mc.innerHTML=renderCatalog();
+  }
+}
+
+function renderUserMenu(){
+  const u=DB.currentUser();
+  const el=document.getElementById('user-menu');
+  if(u){
+    const roleColors={admin:'bg-rose-500',seller:'bg-blue-500',guest:'bg-gray-500'};
+    const roleLabels={admin:'Admin',seller:'Vendedor',guest:'Convidado'};
+    el.innerHTML='<div class="flex items-center gap-2">'+
+      ((u.role==='admin'||u.role==='seller')?'<button onclick="navigate(\'admin\')" class="text-xs bg-rose-700 hover:bg-rose-600 text-white px-3 py-1.5 rounded-lg transition-colors"><i class="fas fa-cog mr-1"></i>Painel</button>':'')+
+      '<div class="flex items-center gap-2 cursor-pointer group relative">'+
+        '<div class="w-8 h-8 '+(roleColors[u.role])+' rounded-full flex items-center justify-center text-white text-xs font-bold">'+u.avatar+'</div>'+
+        '<span class="text-sm hidden md:block">'+u.name.split(' ')[0]+'</span>'+
+        '<div class="absolute right-0 top-full mt-1 bg-white rounded-xl shadow-xl border border-rose-100 p-2 min-w-48 hidden group-hover:block z-50">'+
+          '<div class="px-3 py-2 border-b border-rose-50 mb-1">'+
+            '<div class="text-sm font-semibold text-gray-800">'+u.name+'</div>'+
+            '<div class="text-xs text-gray-400">'+u.email+'</div>'+
+            '<span class="text-xs px-2 py-0.5 rounded-full '+(roleColors[u.role])+' text-white mt-1 inline-block">'+(roleLabels[u.role])+'</span>'+
+          '</div>'+
+          '<button onclick="logout()" class="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors"><i class="fas fa-sign-out-alt mr-2"></i>Sair</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>';
+  } else {
+    el.innerHTML='<button onclick="navigate(\'login\')" class="text-sm bg-rose-600 hover:bg-rose-500 text-white px-4 py-2 rounded-lg transition-colors font-medium"><i class="fas fa-user mr-1.5"></i>Entrar</button>';
+  }
+}
+
+// ============================================================
+// VIEW: CATALOG
+// ============================================================
+function renderCatalog(){
+  const filters=DB.filters();
+  const products=DB.products().filter(function(p){return p.active});
+  let filtered=products;
+  if(filters.category) filtered=filtered.filter(function(p){return p.category===filters.category});
+  if(filters.technique) filtered=filtered.filter(function(p){return p.technique===filters.technique});
+  if(filters.brand) filtered=filtered.filter(function(p){return p.brand===filters.brand});
+  if(filters.search) filtered=filtered.filter(function(p){return p.name.toLowerCase().indexOf(filters.search.toLowerCase())>=0||p.description.toLowerCase().indexOf(filters.search.toLowerCase())>=0});
+  if(filters.sort==='price-asc') filtered.sort(function(a,b){return a.price-b.price});
+  else if(filters.sort==='price-desc') filtered.sort(function(a,b){return b.price-a.price});
+  else if(filters.sort==='rating') filtered.sort(function(a,b){return b.rating-a.rating});
+  else if(filters.sort==='newest') filtered.sort(function(a,b){return new Date(b.createdAt)-new Date(a.createdAt)});
+  else filtered.sort(function(a,b){return(b.featured?1:0)-(a.featured?1:0)});
+
+  const allBrands=getAllBrands();
+  const allTechniques=getAllTechniques();
+  const featured=products.filter(function(p){return p.featured}).slice(0,3);
+
+  return'<div class="fade-in">'+
+  (filters.category===''&&filters.search===''&&filters.technique===''&&filters.brand===''?'<section class="relative bg-gradient-to-br from-rose-900 via-rose-800 to-violet-900 text-white overflow-hidden">'+
+    '<div class="absolute inset-0 opacity-10" style="background-image:url(\'https://picsum.photos/seed/artesanato-hero/1200/600\');background-size:cover"></div>'+
+    '<div class="relative max-w-7xl mx-auto px-4 py-20 flex flex-col md:flex-row items-center gap-12">'+
+      '<div class="flex-1 text-center md:text-left">'+
+        '<div class="inline-flex items-center gap-2 bg-rose-700/50 text-rose-200 px-4 py-1.5 rounded-full text-sm mb-6">'+
+          '<i class="fas fa-palette"></i> Arte e artesanato feito com amor'+
+        '</div>'+
+        '<h1 class="text-5xl md:text-6xl font-bold leading-tight mb-6">Ateliê <span class="text-amber-400">Criativo</span></h1>'+
+        '<p class="text-xl text-rose-200 mb-8 max-w-xl">Pecas unicas em ceramica, bordados, pinturas, velas aromaticas e muito mais. Artesanato genuino feito por maos talentosas.</p>'+
+        '<button onclick="document.getElementById(\'catalog-section\').scrollIntoView({behavior:\'smooth\'})" class="bg-amber-500 hover:bg-amber-400 text-white font-bold px-8 py-4 rounded-xl text-lg transition-all hover:scale-105 shadow-lg">'+
+          '<i class="fas fa-shopping-bag mr-2"></i>Ver Catálogo'+
+        '</button>'+
+      '</div>'+
+      '<div class="flex-1 grid grid-cols-2 gap-3 max-w-sm">'+
+        featured.map(function(p){return '<div onclick="navigate(\'product\',{productId:\''+p.id+'\'})" class="cursor-pointer rounded-2xl overflow-hidden shadow-lg hover:scale-105 transition-transform '+(featured.indexOf(p)===0?'col-span-2 h-40':'h-32')+'">'+
+          '<img src="'+p.images[0]+'" class="w-full h-full object-cover" alt="'+p.name+'">'+
+        '</div>'}).join('')+
+      '</div>'+
+    '</div>'+
+  '</section>':'')+
+
+  '<section id="catalog-section" class="max-w-7xl mx-auto px-4 py-10">'+
+    '<div class="flex flex-col md:flex-row gap-4 mb-6">'+
+      '<div class="relative flex-1">'+
+        '<i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>'+
+        '<input id="search-input" type="text" placeholder="Buscar produtos, artesãos, materiais..." value="'+(filters.search||'')+'"'+
+          ' class="w-full pl-11 pr-4 py-3 rounded-xl border border-rose-200 bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"'+
+          ' oninput="updateSearch(this.value)">'+
+      '</div>'+
+      '<select id="sort-select" onchange="updateSort(this.value)"'+
+        ' class="px-4 py-3 rounded-xl border border-rose-200 bg-white focus:border-rose-500 outline-none cursor-pointer">'+
+        '<option value="featured" '+(filters.sort==='featured'?'selected':'')+'>Destaques</option>'+
+        '<option value="newest" '+(filters.sort==='newest'?'selected':'')+'>Mais Recentes</option>'+
+        '<option value="price-asc" '+(filters.sort==='price-asc'?'selected':'')+'>Menor Preco</option>'+
+        '<option value="price-desc" '+(filters.sort==='price-desc'?'selected':'')+'>Maior Preco</option>'+
+        '<option value="rating" '+(filters.sort==='rating'?'selected':'')+'>Mais Avaliados</option>'+
+      '</select>'+
+    '</div>'+
+
+    '<div class="flex flex-col lg:flex-row gap-8">'+
+      '<aside class="lg:w-64 flex-shrink-0">'+
+        '<div class="bg-white rounded-2xl shadow-sm border border-rose-100 p-5 sticky top-24">'+
+          '<div class="flex items-center justify-between mb-4">'+
+            '<h3 class="font-bold text-gray-800">Filtros</h3>'+
+            ((filters.category||filters.technique||filters.brand)?'<button onclick="clearFilters()" class="text-xs text-rose-600 hover:text-rose-800">Limpar</button>':'')+
+          '</div>'+
+          '<div class="mb-5">'+
+            '<p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Categoria</p>'+
+            '<div class="space-y-1.5">'+
+              getCategories().map(function(c){return '<button onclick="toggleCategory(\''+c+'\')" '+
+                'class="w-full text-left px-3 py-2 rounded-lg text-sm transition-all '+(filters.category===c?'bg-rose-100 text-rose-800 font-semibold':'text-gray-600 hover:bg-rose-50 hover:text-rose-700')+'">'+
+                '<i class="fas '+(iconForCat(c))+' mr-2 text-rose-400"></i>'+c+
+                ' <span class="float-right text-xs text-gray-400">'+products.filter(function(p){return p.category===c}).length+'</span>'+
+              '</button>'}).join('')+
+            '</div>'+
+          '</div>'+
+          (allTechniques.length?'<div class="mb-5">'+
+            '<p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Técnica</p>'+
+            '<div class="space-y-1.5">'+
+              allTechniques.map(function(t){return '<button onclick="toggleTechnique(\''+t+'\')" '+
+                'class="w-full text-left px-3 py-2 rounded-lg text-sm transition-all '+(filters.technique===t?'bg-rose-100 text-rose-800 font-semibold':'text-gray-600 hover:bg-rose-50 hover:text-rose-700')+'">'+
+                '<i class="fas fa-wand-magic-sparkles mr-2 text-rose-400"></i>'+t+
+                ' <span class="float-right text-xs text-gray-400">'+products.filter(function(p){return p.technique===t}).length+'</span>'+
+              '</button>'}).join('')+
+            '</div>'+
+          '</div>':'')+
+          (allBrands.length?'<div>'+
+            '<p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Marca</p>'+
+            '<div class="space-y-1.5">'+
+              allBrands.map(function(b){return '<button onclick="toggleBrand(\''+b+'\')" '+
+                'class="w-full text-left px-3 py-2 rounded-lg text-sm transition-all '+(filters.brand===b?'bg-rose-100 text-rose-800 font-semibold':'text-gray-600 hover:bg-rose-50 hover:text-rose-700')+'">'+
+                b+
+              '</button>'}).join('')+
+            '</div>'+
+          '</div>':'')+
+        '</div>'+
+      '</aside>'+
+
+      '<div class="flex-1">'+
+        ((filters.category||filters.technique||filters.brand||filters.search)?'<div class="flex items-center flex-wrap gap-2 mb-5">'+
+          (filters.category?'<span class="bg-rose-100 text-rose-800 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1.5"><i class="fas fa-tag text-xs"></i>'+filters.category+'<button onclick="toggleCategory(\''+filters.category+'\')" class="ml-1 hover:text-rose-900">&times;</button></span>':'')+
+          (filters.technique?'<span class="bg-rose-100 text-rose-800 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1.5"><i class="fas fa-wand-magic-sparkles text-xs"></i>'+filters.technique+'<button onclick="toggleTechnique(\''+filters.technique+'\')" class="ml-1 hover:text-rose-900">&times;</button></span>':'')+
+          (filters.brand?'<span class="bg-rose-100 text-rose-800 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1.5"><i class="fas fa-tag text-xs"></i>'+filters.brand+'<button onclick="toggleBrand(\''+filters.brand+'\')" class="ml-1 hover:text-rose-900">&times;</button></span>':'')+
+        '</div>':'')+
+
+        '<p class="text-sm text-gray-500 mb-5"><strong class="text-gray-800">'+filtered.length+'</strong> produto'+(filtered.length!==1?'s':'')+' encontrado'+(filtered.length!==1?'s':'')+'</p>'+
+
+        (filtered.length===0?'<div class="text-center py-20">'+
+          '<div class="text-6xl mb-4">🔍</div>'+
+          '<h3 class="text-xl font-bold text-gray-600 mb-2">Nenhum produto encontrado</h3>'+
+          '<p class="text-gray-400 mb-6">Tente ajustar os filtros ou a busca.</p>'+
+          '<button onclick="clearFilters()" class="bg-rose-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-rose-700 transition-colors">Limpar Filtros</button>'+
+        '</div>':'<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">'+
+          filtered.map(function(p){return renderProductCard(p)}).join('')+
+        '</div>')+
+      '</div>'+
+    '</div>'+
+  '</section></div>';
+}
+
+function renderProductCard(p){
+  const discount=p.originalPrice?Math.round((1-p.price/p.originalPrice)*100):0;
+  return'<div class="bg-white rounded-2xl shadow-sm border border-rose-100 overflow-hidden hover:shadow-md hover:-translate-y-1 transition-all cursor-pointer group" onclick="navigate(\'product\',{productId:\''+p.id+'\'})">'+
+    '<div class="relative overflow-hidden h-52">'+
+      '<img src="'+p.images[0]+'" alt="'+p.name+'" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">'+
+      (discount>0?'<div class="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2 py-1 rounded-lg">-'+discount+'%</div>':'')+
+      (p.featured?'<div class="absolute top-3 right-3 bg-rose-500 text-white text-xs font-bold px-2 py-1 rounded-lg"><i class="fas fa-star mr-1"></i>Destaque</div>':'')+
+      (p.stock<=3?'<div class="absolute bottom-3 left-3 bg-red-500/90 text-white text-xs font-bold px-2 py-1 rounded-lg">Ultimas '+p.stock+' unidades!</div>':'')+
+      (p.isUnique?'<div class="absolute bottom-3 right-3 bg-amber-500/90 text-white text-xs font-bold px-2 py-1 rounded-lg"><i class="fas fa-crown mr-1"></i>Peça Única</div>':'')+
+      '<div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">'+
+        '<button onclick="event.stopPropagation();addToCart(\''+p.id+'\')" class="bg-rose-500 hover:bg-rose-400 text-white p-3 rounded-full shadow-lg transform scale-90 hover:scale-100 transition-all"><i class="fas fa-cart-plus text-lg"></i></button>'+
+        '<button onclick="event.stopPropagation();orderWhatsApp(\''+p.id+'\')" class="bg-rose-600 hover:bg-rose-500 text-white p-3 rounded-full shadow-lg transform scale-90 hover:scale-100 transition-all"><i class="fab fa-whatsapp text-lg"></i></button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="p-4">'+
+      '<div class="flex items-center justify-between mb-1">'+
+        '<span class="text-xs text-rose-600 font-semibold uppercase tracking-wide">'+p.category+'</span>'+
+        (p.brand?'<span class="text-xs text-gray-400">'+p.brand+'</span>':'')+
+      '</div>'+
+      '<h3 class="font-semibold text-gray-800 text-sm leading-tight line-clamp-2 mb-2 group-hover:text-rose-700 transition-colors">'+p.name+'</h3>'+
+      (p.technique?'<div class="flex items-center gap-1 mb-2"><span class="text-xs bg-violet-100 text-violet-700 px-2 py-0.5 rounded-full"><i class="fas fa-wand-magic-sparkles mr-0.5"></i>'+p.technique+'</span></div>':'')+
+      (p.isUnique?'<div class="flex items-center gap-1 mb-2"><span class="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full"><i class="fas fa-crown mr-0.5"></i>Peça Única</span></div>':'')+
+      (p.artisan?'<div class="text-xs text-gray-400 mb-1"><i class="fas fa-user-pen mr-1"></i>por <strong>'+p.artisan+'</strong></div>':'')+
+      '<div class="flex items-center gap-1.5 mb-3">'+
+        stars(p.rating)+
+        '<span class="text-xs text-gray-400">('+p.reviews+')</span>'+
+      '</div>'+
+      '<div class="flex items-center justify-between">'+
+        '<div>'+
+          '<div class="text-lg font-bold text-rose-700">'+fmt(p.price)+'</div>'+
+          (p.originalPrice?'<div class="text-xs text-gray-400 line-through">'+fmt(p.originalPrice)+'</div>':'')+
+        '</div>'+
+        '<button onclick="event.stopPropagation();addToCart(\''+p.id+'\')" class="bg-rose-100 hover:bg-rose-500 text-rose-700 hover:text-white p-2.5 rounded-xl transition-all font-medium text-sm">'+
+          '<i class="fas fa-cart-plus"></i>'+
+        '</button>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+function updateSearch(val){const f=DB.filters();f.search=val;DB.setFilters(f);clearTimeout(window._st);window._st=setTimeout(function(){State.view='catalog';render()},300);}
+function updateSort(val){const f=DB.filters();f.sort=val;DB.setFilters(f);render()}
+function toggleCategory(cat){trackCategoryClick(cat);const f=DB.filters();f.category=f.category===cat?'':cat;DB.setFilters(f);render()}
+function toggleTechnique(t){const f=DB.filters();f.technique=f.technique===t?'':t;DB.setFilters(f);render()}
+function toggleBrand(b){const f=DB.filters();f.brand=f.brand===b?'':b;DB.setFilters(f);render()}
+function clearFilters(){DB.setFilters({category:'',technique:'',brand:'',search:'',sort:'featured'});render()}
+function trackCategoryClick(cat){
+  var clicks=DB.g('catClicks')||{};
+  clicks[cat]=(clicks[cat]||0)+1;
+  DB.s('catClicks',clicks);
+}
+function getTopCategories(){
+  var cats=getCategories();
+  var clicks=DB.g('catClicks')||{};
+  var sorted=cats.slice().sort(function(a,b){return (clicks[b]||0)-(clicks[a]||0)});
+  return sorted.slice(0,3);
+}
+function filterCategory(cat){trackCategoryClick(cat);DB.setFilters({category:cat,technique:'',brand:'',search:'',sort:'featured'});navigate('catalog')}
+function orderWhatsApp(pid){
+  const p=DB.products().find(function(x){return x.id===pid});
+  if(!p)return;
+  const msg='Olá! Gostaria de saber mais sobre: '+p.name+' (Cód: '+p.sku+')';
+  window.open('https://wa.me/5511999998888?text='+encodeURIComponent(msg),'_blank');
+}
+
+// ============================================================
+// VIEW: PRODUCT DETAIL
+// ============================================================
+function renderProductDetail(id){
+  const p=DB.products().find(function(x){return x.id===id});
+  if(!p) return'<div class="text-center py-20"><p>Produto nao encontrado</p><button onclick="navigate(\'catalog\')" class="mt-4 bg-rose-600 text-white px-6 py-3 rounded-xl font-medium">Voltar</button></div>';
+  const discount=p.originalPrice?Math.round((1-p.price/p.originalPrice)*100):0;
+  const related=DB.products().filter(function(x){return x.active&&x.category===p.category&&x.id!==p.id}).slice(0,4);
+  return'<div class="max-w-7xl mx-auto px-4 py-10 fade-in">'+
+    '<nav class="text-sm text-gray-500 mb-6 flex items-center gap-2 flex-wrap">'+
+      '<button onclick="navigate(\'catalog\')" class="hover:text-rose-700">Inicio</button>'+
+      '<i class="fas fa-chevron-right text-xs"></i>'+
+      '<button onclick="filterCategory(\''+p.category+'\')" class="hover:text-rose-700">'+p.category+'</button>'+
+      '<i class="fas fa-chevron-right text-xs"></i>'+
+      '<span class="text-gray-800 font-medium">'+p.name+'</span>'+
+    '</nav>'+
+    '<div class="grid grid-cols-1 lg:grid-cols-2 gap-12 mb-16">'+
+      '<div>'+
+        '<div class="rounded-2xl overflow-hidden aspect-square mb-4 bg-gray-100">'+
+          '<img id="main-img" src="'+p.images[0]+'" alt="'+p.name+'" class="w-full h-full object-cover">'+
+        '</div>'+
+        '<div class="flex gap-3">'+
+          p.images.map(function(img,i){return '<button onclick="document.getElementById(\'main-img\').src=\''+img+'\'" class="w-20 h-20 rounded-xl overflow-hidden border-2 border-rose-200 hover:border-rose-500 transition-colors">'+
+            '<img src="'+img+'" class="w-full h-full object-cover" alt="Foto '+(i+1)+'">'+
+          '</button>'}).join('')+
+        '</div>'+
+      '</div>'+
+      '<div>'+
+        '<div class="flex items-center gap-2 mb-2 flex-wrap">'+
+          '<span class="text-xs font-semibold text-rose-600 uppercase tracking-widest bg-rose-100 px-3 py-1 rounded-full">'+p.category+'</span>'+
+          (p.brand?'<span class="text-xs font-semibold text-gray-600 bg-gray-100 px-3 py-1 rounded-full">'+p.brand+'</span>':'')+
+          (p.featured?'<span class="text-xs font-semibold text-rose-700 bg-rose-200 px-3 py-1 rounded-full"><i class="fas fa-star mr-1"></i>Destaque</span>':'')+
+          (p.isUnique?'<span class="text-xs font-semibold text-amber-700 bg-amber-200 px-3 py-1 rounded-full"><i class="fas fa-crown mr-1"></i>Peça Única</span>':'')+
+        '</div>'+
+        '<h1 class="text-3xl font-bold text-gray-900 mb-3">'+p.name+'</h1>'+
+        '<div class="flex items-center gap-3 mb-4">'+
+          '<div class="flex items-center gap-1">'+stars(p.rating)+'</div>'+
+          '<span class="text-sm font-semibold text-gray-700">'+p.rating.toFixed(1)+'</span>'+
+          '<span class="text-sm text-gray-400">('+p.reviews+' avaliacoes)</span>'+
+        '</div>'+
+        '<div class="flex items-end gap-3 mb-6">'+
+          '<div class="text-4xl font-bold text-rose-700">'+fmt(p.price)+'</div>'+
+          (p.originalPrice?'<div class="text-xl text-gray-400 line-through mb-1">'+fmt(p.originalPrice)+'</div><div class="bg-red-100 text-red-700 text-sm font-bold px-3 py-1 rounded-full">-'+discount+'% OFF</div>':'')+
+        '</div>'+
+        (p.unitQty>1?'<div class="text-sm text-gray-500 mb-2">Preco por '+(p.unitType)+': <strong>'+fmt(p.price/p.unitQty)+'/'+p.unitType+'</strong></div>':'')+
+        '<p class="text-gray-600 leading-relaxed mb-4">'+p.description+'</p>'+
+        (p.technique?'<div class="flex items-center gap-2 mb-2"><i class="fas fa-wand-magic-sparkles text-violet-500"></i><span class="text-sm font-medium text-gray-700">Técnica: <strong>'+p.technique+'</strong></span></div>':'')+
+        (p.artisan?'<div class="flex items-center gap-2 mb-2"><i class="fas fa-user-pen text-rose-500"></i><span class="text-sm font-medium text-gray-700">Artesão: <strong>'+p.artisan+'</strong></span></div>':'')+
+        (p.materials?'<div class="flex items-center gap-2 mb-2"><i class="fas fa-tag text-amber-500"></i><span class="text-sm font-medium text-gray-700">Materiais: <strong>'+p.materials+'</strong></span></div>':'')+
+        (p.isUnique?'<div class="flex items-center gap-2 mb-4"><span class="text-xs bg-amber-100 text-amber-700 px-3 py-1 rounded-full font-bold"><i class="fas fa-crown mr-1"></i>Peça Única</span></div>':'')+
+        '<div class="flex items-center gap-2 mb-6">'+
+          '<div class="w-2 h-2 rounded-full '+(p.stock>5?'bg-rose-500':p.stock>0?'bg-orange-500':'bg-red-500')+'"></div>'+
+          '<span class="text-sm '+(p.stock>5?'text-rose-600':p.stock>0?'text-orange-600':'text-red-600')+' font-medium">'+
+            (p.stock>5?'Em estoque':p.stock>0?'Apenas '+p.stock+' restantes':'Esgotado')+
+          '</span>'+
+          '<span class="text-sm text-gray-400">| SKU: '+p.sku+'</span>'+
+        '</div>'+
+        '<div class="flex items-center gap-4 mb-6">'+
+          '<div class="flex items-center border border-rose-200 rounded-xl overflow-hidden">'+
+            '<button onclick="adjustQty(-1)" class="w-10 h-12 hover:bg-rose-50 transition-colors font-bold text-gray-600">&minus;</button>'+
+            '<input id="qty-input" type="number" value="1" min="1" max="'+p.stock+'" class="w-14 text-center font-bold text-gray-800 border-x border-rose-200 h-12 outline-none">'+
+            '<button onclick="adjustQty(1)" class="w-10 h-12 hover:bg-rose-50 transition-colors font-bold text-gray-600">+</button>'+
+          '</div>'+
+          '<button onclick="addToCartQty(\''+p.id+'\')"'+(p.stock===0?' disabled':'')+
+            ' class="flex-1 bg-rose-600 hover:bg-rose-500 disabled:bg-gray-300 text-white font-bold py-3 px-8 rounded-xl transition-all hover:shadow-lg text-lg">'+
+            '<i class="fas fa-cart-plus mr-2"></i>Adicionar ao Carrinho'+
+          '</button>'+
+          '<button onclick="orderWhatsApp(\''+p.id+'\')" class="bg-rose-700 hover:bg-rose-600 text-white p-3 rounded-xl transition-all" title="Pedir via WhatsApp">'+
+            '<i class="fab fa-whatsapp text-xl"></i>'+
+          '</button>'+
+        '</div>'+
+        '<div class="grid grid-cols-3 gap-4 p-4 bg-rose-50 rounded-xl mb-6">'+
+          '<div class="text-center text-xs text-gray-600"><i class="fas fa-shipping-fast text-rose-500 text-lg mb-1 block"></i>Frete Grátis<br>acima de R$ 200</div>'+
+          '<div class="text-center text-xs text-gray-600"><i class="fas fa-gift text-rose-500 text-lg mb-1 block"></i>Embalagem<br>para Presente</div>'+
+          '<div class="text-center text-xs text-gray-600"><i class="fas fa-shield-alt text-rose-500 text-lg mb-1 block"></i>Pagamento<br>Seguro</div>'+
+        '</div>'+
+        (p.techInfo?'<div class="bg-gray-50 border border-gray-200 rounded-xl p-4">'+
+          '<h4 class="font-semibold text-gray-700 text-sm mb-2"><i class="fas fa-clipboard-list text-rose-500 mr-2"></i>Ficha Tecnica</h4>'+
+          '<p class="text-sm text-gray-600 leading-relaxed">'+p.techInfo+'</p>'+
+        '</div>':'')+
+      '</div>'+
+    '</div>'+
+    (related.length?'<div><h2 class="text-2xl font-bold text-gray-800 mb-6">Produtos Relacionados</h2><div class="grid grid-cols-2 md:grid-cols-4 gap-5">'+
+      related.map(function(r){return renderProductCard(r)}).join('')+
+    '</div></div>':'')+
+  '</div>';
+}
+function adjustQty(d){const i=document.getElementById('qty-input');i.value=Math.max(1,+i.value+d)}
+function addToCartQty(id){const q=+document.getElementById('qty-input').value||1;for(let i=0;i<q;i++)addToCart(id,false);openCart();showToast(q+' item(ns) adicionado(s) ao carrinho!')}
+
+// ============================================================
+// CART LOGIC
+// ============================================================
+function addToCart(pid,openSidebar){
+  if(openSidebar===undefined) openSidebar=true;
+  const products=DB.products();
+  const p=products.find(function(x){return x.id===pid});
+  if(!p||p.stock===0){showToast('Produto esgotado','error');return}
+  //
+  const cart=DB.cart();
+  const item=cart.find(function(x){return x.productId===pid});
+  if(item){if(item.qty>=p.stock){showToast('Quantidade maxima atingida','warn');return}item.qty++}
+  else cart.push({productId:pid,name:p.name,price:p.price,image:p.images[0],qty:1,stock:p.stock});
+  DB.setCart(cart);
+  renderCartBadge();
+  renderCartSidebar();
+  if(openSidebar){openCart();showToast('Produto adicionado ao carrinho!')}
+}
+
+function removeFromCart(pid){
+  DB.setCart(DB.cart().filter(function(x){return x.productId!==pid}));
+  renderCartBadge();renderCartSidebar();
+}
+
+function updateCartQty(pid,qty){
+  const cart=DB.cart();const item=cart.find(function(x){return x.productId===pid});
+  if(item){if(qty<1)removeFromCart(pid);else{item.qty=Math.min(qty,item.stock);DB.setCart(cart);renderCartSidebar();renderCartBadge();}}
+}
+
+function renderCartBadge(){
+  const cart=DB.cart();
+  const total=cart.reduce(function(s,x){return s+x.qty},0);
+  const b=document.getElementById('cart-badge');
+  b.textContent=total;b.classList.toggle('hidden',total===0);
+}
+
+function openCart(){
+  const ov=document.getElementById('overlay');
+  const cs=document.getElementById('cart-sidebar');
+  renderCartSidebar();
+  ov.classList.remove('hidden');ov.style.opacity='0';
+  setTimeout(function(){ov.style.opacity='1'},10);
+  cs.classList.add('open');
+}
+
+function closeAllPanels(){
+  const ov=document.getElementById('overlay');
+  ov.style.opacity='0';setTimeout(function(){ov.classList.add('hidden')},300);
+  document.getElementById('cart-sidebar').classList.remove('open');
+  document.getElementById('copilot-panel').classList.remove('open');
+}
+
+function renderCartSidebar(){
+  const cart=DB.cart();
+  const el=document.getElementById('cart-items');
+  const footer=document.getElementById('cart-footer');
+  if(cart.length===0){
+    el.innerHTML='<div class="flex flex-col items-center justify-center h-full text-center py-16">'+
+      '<div class="text-7xl mb-5">🛒</div>'+
+      '<h3 class="text-lg font-bold text-gray-700 mb-2">Seu carrinho esta vazio</h3>'+
+      '<p class="text-gray-400 text-sm mb-6">Adicione pecas artesanais incriveis!</p>'+
+      '<button onclick="closeAllPanels();navigate(\'catalog\')" class="bg-rose-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-rose-700 transition-colors">Ver Catalogo</button>'+
+    '</div>';
+    footer.innerHTML='';return;
+  }
+  const subtotal=cart.reduce(function(s,x){return s+x.price*x.qty},0);
+  const shipping=subtotal>=200?0:20;
+  el.innerHTML=cart.map(function(item){return '<div class="flex gap-3 p-3 bg-rose-50 rounded-xl mb-3">'+
+    '<img src="'+item.image+'" class="w-20 h-20 rounded-lg object-cover flex-shrink-0">'+
+    '<div class="flex-1 min-w-0">'+
+     '<p class="text-sm font-semibold text-gray-800 leading-tight line-clamp-2 mb-1">'+item.name+'</p>'+
+     '<p class="text-rose-700 font-bold text-sm">'+fmt(item.price)+'</p>'+
+     '<div class="flex items-center gap-2 mt-2">'+
+       '<button onclick="updateCartQty(\''+item.productId+'\','+(item.qty-1)+')" class="w-6 h-6 rounded-full bg-rose-200 hover:bg-rose-300 text-rose-800 font-bold text-xs">&minus;</button>'+
+       '<span class="text-sm font-bold w-5 text-center">'+item.qty+'</span>'+
+       '<button onclick="updateCartQty(\''+item.productId+'\','+(item.qty+1)+')" class="w-6 h-6 rounded-full bg-rose-200 hover:bg-rose-300 text-rose-800 font-bold text-xs">+</button>'+
+       '<button onclick="removeFromCart(\''+item.productId+'\')" class="ml-auto text-red-400 hover:text-red-600 text-xs"><i class="fas fa-trash"></i></button>'+
+     '</div>'+
+    '</div>'+
+  '</div>'}).join('');
+  footer.innerHTML='<div class="space-y-2 mb-4 text-sm">'+
+    '<div class="flex justify-between text-gray-600"><span>Subtotal</span><span>'+fmt(subtotal)+'</span></div>'+
+    '<div class="flex justify-between text-gray-600"><span>Frete</span><span class="'+(shipping===0?'text-rose-600 font-medium':'')+'">'+(shipping===0?'Gratis':fmt(shipping))+'</span></div>'+
+    (shipping>0?'<div class="text-xs text-gray-400">Frete gratis a partir de mais '+fmt(200-subtotal)+' em compras</div>':'')+
+    '<div class="flex justify-between font-bold text-gray-900 text-base pt-2 border-t border-rose-100"><span>Total</span><span class="text-rose-700">'+fmt(subtotal+shipping)+'</span></div>'+
+  '</div>'+
+  '<button onclick="closeAllPanels();navigate(\'checkout\')" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-4 rounded-xl transition-all hover:shadow-lg text-base"><i class="fas fa-lock mr-2"></i>Finalizar Pedido</button>'+
+  '<button onclick="closeAllPanels()" class="w-full mt-2 text-gray-500 hover:text-gray-700 text-sm py-2 transition-colors">Continuar Comprando</button>';
+}
+
+// ============================================================
+// VIEW: CART PAGE
+// ============================================================
+function renderCartPage(){
+  const cart=DB.cart();
+  const subtotal=cart.reduce(function(s,x){return s+x.price*x.qty},0);
+  const shipping=subtotal>=200?0:20;
+  return'<div class="max-w-4xl mx-auto px-4 py-10 fade-in">'+
+    '<h1 class="text-3xl font-bold text-gray-900 mb-8"><i class="fas fa-shopping-cart text-rose-500 mr-3"></i>Meu Carrinho</h1>'+
+    (cart.length===0?'<div class="text-center py-20"><div class="text-8xl mb-5">🛒</div><h3 class="text-2xl font-bold text-gray-600 mb-4">Carrinho vazio</h3><button onclick="navigate(\'catalog\')" class="bg-rose-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-rose-700 transition-colors">Ver Catalogo</button></div>':
+    '<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">'+
+      '<div class="lg:col-span-2 space-y-4">'+
+        cart.map(function(item){return '<div class="bg-white rounded-2xl p-5 shadow-sm border border-rose-100 flex gap-5">'+
+          '<img src="'+item.image+'" class="w-28 h-28 rounded-xl object-cover flex-shrink-0 cursor-pointer" onclick="navigate(\'product\',{productId:\''+item.productId+'\'})">'+
+          '<div class="flex-1">'+
+            '<h3 class="font-semibold text-gray-800 mb-1 hover:text-rose-700 cursor-pointer" onclick="navigate(\'product\',{productId:\''+item.productId+'\'})">'+item.name+'</h3>'+
+            '<p class="text-rose-700 font-bold text-lg mb-3">'+fmt(item.price)+'</p>'+
+            '<div class="flex items-center justify-between">'+
+              '<div class="flex items-center gap-2">'+
+                '<button onclick="updateCartQty(\''+item.productId+'\','+(item.qty-1)+')" class="w-8 h-8 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold transition-colors">&minus;</button>'+
+                '<span class="font-bold text-gray-800 w-8 text-center">'+item.qty+'</span>'+
+                '<button onclick="updateCartQty(\''+item.productId+'\','+(item.qty+1)+')" class="w-8 h-8 rounded-full bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold transition-colors">+</button>'+
+              '</div>'+
+              '<div class="flex items-center gap-4">'+
+                '<span class="font-bold text-gray-700">'+fmt(item.price*item.qty)+'</span>'+
+                '<button onclick="removeFromCart(\''+item.productId+'\');render()" class="text-red-400 hover:text-red-600 transition-colors"><i class="fas fa-trash"></i></button>'+
+              '</div>'+
+            '</div>'+
+          '</div>'+
+        '</div>'}).join('')+
+      '</div>'+
+      '<div class="lg:col-span-1">'+
+        '<div class="bg-white rounded-2xl p-6 shadow-sm border border-rose-100 sticky top-24">'+
+          '<h3 class="font-bold text-gray-800 text-lg mb-4">Resumo do Pedido</h3>'+
+          '<div class="space-y-3 mb-4">'+
+            '<div class="flex justify-between text-gray-600"><span>Subtotal ('+cart.reduce(function(s,x){return s+x.qty},0)+' itens)</span><span>'+fmt(subtotal)+'</span></div>'+
+            '<div class="flex justify-between text-gray-600"><span>Frete</span><span class="'+(shipping===0?'text-rose-600 font-medium':'')+'">'+(shipping===0?'Gratis':fmt(shipping))+'</span></div>'+
+            (shipping>0?'<div class="text-xs text-rose-600 bg-rose-50 px-3 py-2 rounded-lg">Adicione mais '+fmt(200-subtotal)+' para frete gratis!</div>':'<div class="text-xs text-rose-600 bg-rose-50 px-3 py-2 rounded-lg">Voce ganhou frete gratis!</div>')+
+          '</div>'+
+          '<div class="flex justify-between font-bold text-xl border-t border-rose-100 pt-4 mb-6"><span>Total</span><span class="text-rose-700">'+fmt(subtotal+shipping)+'</span></div>'+
+          '<button onclick="navigate(\'checkout\')" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-4 rounded-xl text-lg transition-all hover:shadow-lg"><i class="fas fa-lock mr-2"></i>Finalizar Pedido</button>'+
+          '<button onclick="navigate(\'catalog\')" class="w-full mt-3 text-gray-500 hover:text-rose-700 text-sm py-2 transition-colors">Continuar Comprando</button>'+
+        '</div>'+
+      '</div>'+
+    '</div>')+
+  '</div>';
+}
+
+// ============================================================
+// VIEW: CHECKOUT
+// ============================================================
+function renderCheckout(){
+  const cart=DB.cart();
+  if(cart.length===0){navigate('catalog');return''}
+  const subtotal=cart.reduce(function(s,x){return s+x.price*x.qty},0);
+  const shipping=subtotal>=200?0:20;
+  return'<div class="max-w-5xl mx-auto px-4 py-10 fade-in">'+
+    '<h1 class="text-3xl font-bold text-gray-900 mb-2"><i class="fas fa-credit-card text-rose-500 mr-3"></i>Finalizar Pedido</h1>'+
+    '<p class="text-gray-500 mb-8">Preencha seus dados para concluir a compra.</p>'+
+    '<div class="grid grid-cols-1 lg:grid-cols-5 gap-8">'+
+      '<div class="lg:col-span-3">'+
+        '<form id="checkout-form" onsubmit="placeOrder(event)" class="space-y-6">'+
+          '<div class="bg-white rounded-2xl p-6 shadow-sm border border-rose-100">'+
+            '<h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fas fa-user text-rose-500"></i>Dados Pessoais</h3>'+
+            '<div class="grid grid-cols-2 gap-4">'+
+              '<div class="col-span-2"><label class="text-sm text-gray-600 mb-1 block">Nome completo *</label>'+
+                '<input name="name" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="Seu nome completo"></div>'+
+              '<div><label class="text-sm text-gray-600 mb-1 block">E-mail *</label>'+
+                '<input name="email" type="email" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="seu@email.com"></div>'+
+              '<div><label class="text-sm text-gray-600 mb-1 block">Telefone *</label>'+
+                '<input name="phone" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="(11) 99999-9999"></div>'+
+            '</div>'+
+          '</div>'+
+          '<div class="bg-white rounded-2xl p-6 shadow-sm border border-rose-100">'+
+            '<h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fas fa-map-marker-alt text-rose-500"></i>Endereco de Entrega</h3>'+
+            '<div class="grid grid-cols-2 gap-4">'+
+              '<div><label class="text-sm text-gray-600 mb-1 block">CEP *</label>'+
+                '<input name="cep" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="00000-000"></div>'+
+              '<div><label class="text-sm text-gray-600 mb-1 block">Numero *</label>'+
+                '<input name="number" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="123"></div>'+
+              '<div class="col-span-2"><label class="text-sm text-gray-600 mb-1 block">Rua *</label>'+
+                '<input name="street" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="Rua das Flores"></div>'+
+              '<div><label class="text-sm text-gray-600 mb-1 block">Cidade *</label>'+
+                '<input name="city" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="Sao Paulo"></div>'+
+              '<div><label class="text-sm text-gray-600 mb-1 block">Estado *</label>'+
+                '<select name="state" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 outline-none bg-white cursor-pointer">'+
+                  '<option value="">Selecione</option>'+
+                  ['AC','AL','AM','AP','BA','CE','DF','ES','GO','MA','MG','MS','MT','PA','PB','PE','PI','PR','RJ','RN','RO','RR','RS','SC','SE','SP','TO'].map(function(s){return '<option>'+s+'</option>'}).join('')+
+                '</select></div>'+
+              '<div class="col-span-2"><label class="text-sm text-gray-600 mb-1 block">Complemento</label>'+
+                '<input name="complement" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="Apto, Sitio, Chacara, etc."></div>'+
+            '</div>'+
+          '</div>'+
+          '<div class="bg-white rounded-2xl p-6 shadow-sm border border-rose-100">'+
+            '<h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fas fa-gift text-rose-500"></i>Embalagem Especial</h3>'+
+            '<div class="space-y-3 mb-6">'+
+              '<label class="flex items-center gap-3 p-3 border-2 rounded-xl cursor-pointer has-[:checked]:border-rose-500 has-[:checked]:bg-rose-50 border-gray-200 hover:border-rose-300 transition-colors">'+
+                '<input type="checkbox" name="giftWrap" class="w-5 h-5 rounded accent-rose-500">'+
+                '<div><span class="font-medium text-gray-800">Embalagem para Presente</span><br><span class="text-xs text-gray-400">+ R$ 9,90 | Embalagem artesanal com lacinho</span></div>'+
+              '</label>'+
+              '<div id="gift-message-area" class="hidden">'+
+                '<label class="text-sm text-gray-600 mb-1 block">Mensagem personalizada (opcional):</label>'+
+                '<textarea name="giftMessage" rows="2" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none resize-none" placeholder="Escreva uma mensagem para quem vai receber..."></textarea>'+
+              '</div>'+
+            '</div>'+
+            '<h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fas fa-credit-card text-rose-500"></i>Forma de Pagamento</h3>'+
+            '<div class="grid grid-cols-3 gap-3">'+
+              [['pix','fa-qrcode','PIX'],['cartao','fa-credit-card','Cartao'],['boleto','fa-barcode','Boleto']].map(function(v){return '<label class="flex flex-col items-center gap-2 p-4 border-2 rounded-xl cursor-pointer has-[:checked]:border-rose-500 has-[:checked]:bg-rose-50 border-gray-200 hover:border-rose-300 transition-colors">'+
+                '<input type="radio" name="payment" value="'+v[0]+'" class="sr-only" '+(v[0]==='pix'?'checked':'')+'>'+
+                '<i class="fas '+v[1]+' text-2xl text-rose-500"></i>'+
+                '<span class="text-sm font-medium">'+v[2]+'</span>'+
+              '</label>'}).join('')+
+            '</div>'+
+          '</div>'+
+          '<button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-4 rounded-xl text-lg transition-all hover:shadow-lg">'+
+            '<i class="fas fa-lock mr-2"></i>Confirmar Pedido &mdash; '+fmt(subtotal+shipping)+
+          '</button>'+
+        '</form>'+
+      '</div>'+
+      '<div class="lg:col-span-2">'+
+        '<div class="bg-white rounded-2xl p-6 shadow-sm border border-rose-100 sticky top-24">'+
+          '<h3 class="font-bold text-gray-800 mb-4">Seu Pedido</h3>'+
+          '<div class="space-y-3 mb-4">'+
+            cart.map(function(item){return '<div class="flex gap-3 items-center">'+
+              '<img src="'+item.image+'" class="w-12 h-12 rounded-lg object-cover">'+
+              '<div class="flex-1 min-w-0"><p class="text-sm font-medium text-gray-800 line-clamp-1">'+item.name+'</p><p class="text-xs text-gray-400">Qtd: '+item.qty+'</p></div>'+
+              '<span class="text-sm font-bold text-gray-700">'+fmt(item.price*item.qty)+'</span>'+
+            '</div>'}).join('')+
+          '</div>'+
+          '<div class="border-t border-rose-100 pt-4 space-y-2">'+
+            '<div class="flex justify-between text-sm text-gray-600"><span>Subtotal</span><span>'+fmt(subtotal)+'</span></div>'+
+            '<div class="flex justify-between text-sm text-gray-600"><span>Frete</span><span class="'+(shipping===0?'text-rose-600 font-medium':'')+'">'+(shipping===0?'Gratis':fmt(shipping))+'</span></div>'+
+            '<div class="flex justify-between font-bold text-lg text-gray-900 pt-2"><span>Total</span><span class="text-rose-700">'+fmt(subtotal+shipping)+'</span></div>'+
+          '</div>'+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+function placeOrder(e){
+  e.preventDefault();
+  const f=new FormData(e.target);
+  const data=Object.fromEntries(f.entries());
+  const cart=DB.cart();
+  const subtotal=cart.reduce(function(s,x){return s+x.price*x.qty},0);
+  const shipping=subtotal>=200?0:20;
+  const customers=DB.customers();
+  let cust=customers.find(function(c){return c.email===data.email});
+  if(!cust){
+    cust={id:'c'+genId(),name:data.name,email:data.email,phone:data.phone,city:data.city,state:data.state,orders:[],totalSpent:0,createdAt:new Date().toISOString()};
+    customers.push(cust);
+  }
+  const orderId='o'+genId();
+  cust.orders.push(orderId);cust.totalSpent+=subtotal+shipping;
+  DB.setCustomers(customers);
+  const orders=DB.orders();
+  const giftWrap=data.giftWrap==='on';
+  const giftMessage=data.giftMessage||'';
+  const giftFee=giftWrap?9.90:0;
+  orders.unshift({
+    id:orderId,customerId:cust.id,customerName:data.name,
+    items:cart.map(function(x){return{productId:x.productId,name:x.name,qty:x.qty,price:x.price}}),
+    subtotal,shipping,total:subtotal+shipping+giftFee,
+    status:'pendente',payment:data.payment,address:Object.assign({},data),
+    giftWrap,giftMessage,giftFee,
+    createdAt:new Date().toISOString()
+  });
+  DB.setOrders(orders);
+  const products=DB.products();
+  cart.forEach(function(item){const p=products.find(function(x){return x.id===item.productId});if(p)p.stock=Math.max(0,p.stock-item.qty)});
+  DB.setProducts(products);
+  DB.setCart([]);
+  renderCartBadge();
+  navigate('confirmation',{orderId});
+}
+
+// ============================================================
+// VIEW: CONFIRMATION
+// ============================================================
+function renderConfirmation(orderId){
+  const order=DB.orders().find(function(o){return o.id===orderId});
+  if(!order) return'<div class="text-center py-20"><button onclick="navigate(\'catalog\')" class="bg-rose-600 text-white px-6 py-3 rounded-xl font-medium">Voltar ao inicio</button></div>';
+  return'<div class="max-w-2xl mx-auto px-4 py-16 text-center fade-in">'+
+    '<div class="w-24 h-24 bg-rose-100 rounded-full flex items-center justify-center mx-auto mb-6 text-5xl">&#9989;</div>'+
+    '<h1 class="text-3xl font-bold text-gray-900 mb-3">Pedido Confirmado!</h1>'+
+    '<p class="text-gray-500 text-lg mb-2">Obrigado pela sua compra, <strong>'+order.customerName.split(' ')[0]+'</strong>!</p>'+
+    '<p class="text-gray-400 mb-8">Voce recebera um e-mail de confirmacao em breve.</p>'+
+    '<div class="bg-white rounded-2xl p-6 shadow-sm border border-rose-100 mb-8 text-left">'+
+      '<div class="flex items-center justify-between mb-4">'+
+        '<h3 class="font-bold text-gray-800">Pedido #'+order.id.slice(-6).toUpperCase()+'</h3>'+
+        statusBadge(order.status)+
+      '</div>'+
+      '<div class="space-y-3 mb-4">'+
+        order.items.map(function(item){return '<div class="flex justify-between text-sm"><span class="text-gray-600">'+item.name+' x'+item.qty+'</span><span class="font-medium">'+fmt(item.price*item.qty)+'</span></div>'}).join('')+
+      '</div>'+
+      '<div class="border-t border-rose-100 pt-3 flex justify-between font-bold text-lg"><span>Total Pago</span><span class="text-rose-700">'+fmt(order.total)+'</span></div>'+
+      '<div class="mt-3 text-sm text-gray-500 flex items-center gap-2"><i class="fas '+(order.payment==='pix'?'fa-qrcode':order.payment==='cartao'?'fa-credit-card':'fa-barcode')+' text-rose-500"></i>'+
+        (order.payment.charAt(0).toUpperCase()+order.payment.slice(1))+
+      '</div>'+
+      (order.giftWrap?'<div class="mt-2 text-sm text-rose-600 flex items-center gap-2"><i class="fas fa-gift"></i>Embalagem para Presente'+(order.giftMessage?' <span class="text-gray-400 font-normal">- "'+order.giftMessage+'"</span>':'')+'</div>':'')+
+    '</div>'+
+    '<div class="flex gap-4 justify-center">'+
+      '<button onclick="navigate(\'catalog\')" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-8 py-3 rounded-xl transition-colors">Continuar Comprando</button>'+
+    '</div>'+
+  '</div>';
+}
+
+// ============================================================
+// VIEW: LOGIN
+// ============================================================
+function renderLogin(){
+  return'<div class="min-h-screen flex items-center justify-center px-4 py-16 fade-in">'+
+    '<div class="w-full max-w-md">'+
+      '<div class="text-center mb-8">'+
+        '<div class="text-5xl mb-3">🎨</div>'+
+        '<h1 class="text-3xl font-bold text-gray-900">Ateliê Criativo</h1>'+
+        '<p class="text-gray-500 mt-2">Acesse sua conta</p>'+
+      '</div>'+
+      '<div class="bg-white rounded-2xl shadow-sm border border-rose-100 p-8">'+
+        '<div id="login-error" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm mb-4"></div>'+
+        '<form id="login-form" onsubmit="doLogin(event)" class="space-y-5">'+
+          '<div><label class="text-sm font-medium text-gray-700 block mb-1.5">E-mail</label>'+
+            '<input name="email" type="email" required placeholder="seu@email.com" value="admin@ateliecriativo.com"'+
+              'class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none transition-all"></div>'+
+          '<div><label class="text-sm font-medium text-gray-700 block mb-1.5">Senha</label>'+
+            '<div class="relative">'+
+              '<input name="password" id="pw" type="password" required placeholder="******" value="admin123"'+
+                'class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none transition-all pr-12">'+
+              '<button type="button" onclick="togglePw()" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"><i class="fas fa-eye text-sm"></i></button>'+
+            '</div></div>'+
+          '<button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-4 rounded-xl transition-all hover:shadow-lg text-base"><i class="fas fa-sign-in-alt mr-2"></i>Entrar</button>'+
+        '</form>'+
+        '<div class="mt-6 pt-6 border-t border-rose-100">'+
+          '<p class="text-xs text-gray-400 text-center mb-3 font-medium">Contas de demonstração:</p>'+
+          '<div class="grid grid-cols-3 gap-2">'+
+            [['admin@ateliecriativo.com','admin123','Admin'],['vendedor@ateliecriativo.com','vend123','Vendedor'],['convidado@ateliecriativo.com','conv123','Convidado']].map(function(v){return '<button onclick="fillLogin(\''+v[0]+'\',\''+v[1]+'\')" class="text-xs p-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 transition-colors border border-rose-200 text-center">'+
+              '<div class="font-bold">'+v[2]+'</div><div class="text-rose-500">'+v[0].split('@')[0]+'</div>'+
+            '</button>'}).join('')+
+          '</div>'+
+        '</div>'+
+        '<button onclick="navigate(\'catalog\')" class="w-full mt-4 text-gray-500 hover:text-rose-700 text-sm py-2 transition-colors">Voltar a loja</button>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+function fillLogin(e,p){document.querySelector('#login-form [name=email]').value=e;document.querySelector('#login-form [name=password]').value=p}
+function togglePw(){const i=document.getElementById('pw');i.type=i.type==='password'?'text':'password'}
+function doLogin(e){
+  e.preventDefault();
+  const f=new FormData(e.target);
+  const users=DB.users();
+  const u=users.find(function(x){return x.email===f.get('email')&&x.password===f.get('password')});
+  if(!u){document.getElementById('login-error').classList.remove('hidden');document.getElementById('login-error').textContent='E-mail ou senha incorretos.';return}
+  DB.setCurrentUser(u);
+  showToast('Bem-vindo, '+u.name+'!');
+  if(u.role==='guest') navigate('catalog');
+  else navigate('admin');
+}
+function logout(){DB.setCurrentUser(null);navigate('catalog');showToast('Ate logo!')}
+
+// ============================================================
+// ADMIN LAYOUT
+// ============================================================
+function renderAdmin(){
+  const u=DB.currentUser();
+  if(!u) return'';
+  const isAdm=u.role==='admin';
+  const isSel=u.role==='seller';
+  const roleColors={admin:'bg-rose-500',seller:'bg-blue-500'};
+  const navItems=[
+    {id:'dashboard',icon:'fa-tachometer-alt',label:'Dashboard',role:'admin'},
+    {id:'products',icon:'fa-box-open',label:'Produtos',role:'both'},
+    {id:'orders',icon:'fa-receipt',label:'Pedidos',role:'admin'},
+    {id:'customers',icon:'fa-users',label:'Clientes',role:'admin'},
+    {id:'categories',icon:'fa-tags',label:'Categorias',role:'admin'},
+    {id:'copilot',icon:'fa-robot',label:'Copilot IA',role:'admin'},
+  ].filter(function(n){return n.role==='both'||(isAdm&&n.role==='admin')||(isSel&&n.role==='both')});
+  return'<div class="flex h-screen bg-gray-50" id="admin-wrap">'+
+    '<aside class="w-64 bg-rose-900 flex flex-col flex-shrink-0 h-screen sticky top-0">'+
+      '<div class="p-5 border-b border-rose-800">'+
+        '<button onclick="navigate(\'catalog\')" class="flex items-center gap-3 text-white hover:opacity-80 transition-opacity">'+
+          '<div class="w-9 h-9 bg-rose-500 rounded-full flex items-center justify-center text-lg">🎨</div>'+
+          '<div><div class="font-bold text-sm">Ateliê Criativo</div><div class="text-rose-400 text-xs">Painel Admin</div></div>'+
+        '</button>'+
+      '</div>'+
+      '<nav class="flex-1 p-3 space-y-1 overflow-y-auto">'+
+        navItems.map(function(n){return '<div onclick="switchAdminSection(\''+n.id+'\')" id="nav-'+n.id+'"'+
+          'class="admin-link'+(State.adminSection===n.id?' bg-rose-800 text-white':'')+'">'+
+          '<i class="fas '+n.icon+' w-5 text-center"></i><span>'+n.label+'</span>'+
+        '</div>'}).join('')+
+      '</nav>'+
+      '<div class="p-4 border-t border-rose-800">'+
+        '<div class="flex items-center gap-3 text-rose-200 mb-3">'+
+          '<div class="w-8 h-8 '+(roleColors[u.role]||'bg-gray-500')+' rounded-full flex items-center justify-center text-white text-xs font-bold">'+u.avatar+'</div>'+
+          '<div><div class="text-sm font-medium text-white">'+u.name+'</div><div class="text-xs capitalize">'+u.role+'</div></div>'+
+        '</div>'+
+        '<button onclick="logout()" class="w-full flex items-center gap-2 text-xs text-rose-300 hover:text-white transition-colors py-2 px-3 rounded-lg hover:bg-rose-800">'+
+          '<i class="fas fa-sign-out-alt"></i>Sair da conta'+
+        '</button>'+
+      '</div>'+
+    '</aside>'+
+    '<main id="admin-content" class="flex-1 overflow-y-auto"></main>'+
+  '</div>';
+}
+
+function renderAdminSection(){
+  const el=document.getElementById('admin-content');
+  if(!el) return;
+  switch(State.adminSection){
+    case 'dashboard':el.innerHTML=renderDashboard();initDashboardCharts();break;
+    case 'products':el.innerHTML=renderAdminProducts();break;
+    case 'product-form':el.innerHTML=renderProductForm(State.editProductId);break;
+    case 'orders':el.innerHTML=renderAdminOrders();break;
+    case 'customers':el.innerHTML=renderAdminCustomers();break;
+    case 'categories':el.innerHTML=renderAdminCategories();break;
+    case 'copilot':el.innerHTML=renderCopilotPage();initCopilotChart();break;
+  }
+  document.querySelectorAll('.admin-link').forEach(function(el){
+    const key=el.id?el.id.replace('nav-',''):'';
+    el.classList.toggle('bg-rose-800',key===State.adminSection);
+    el.classList.toggle('text-white',key===State.adminSection);
+  });
+}
+
+function switchAdminSection(s){
+  const u=DB.currentUser();
+  if(u.role==='seller'&&s!=='products'){showToast('Sem permissao','error');return}
+  State.adminSection=s;State.editProductId=null;renderAdminSection();
+}
+
+// ============================================================
+// ADMIN: DASHBOARD
+// ============================================================
+function renderDashboard(){
+  const orders=DB.orders();const products=DB.products();const customers=DB.customers();
+  const totalRev=orders.reduce(function(s,o){return s+o.total},0);
+  const thisMonth=orders.filter(function(o){return new Date(o.createdAt).getMonth()===new Date().getMonth()});
+  const monthRev=thisMonth.reduce(function(s,o){return s+o.total},0);
+  const pending=orders.filter(function(o){return o.status==='pendente'}).length;
+  const lowStock=products.filter(function(p){return p.stock<=3&&p.active}).length;
+  return'<div class="p-8 fade-in">'+
+    '<div class="flex items-center justify-between mb-8">'+
+      '<div><h1 class="text-2xl font-bold text-gray-900">Dashboard</h1><p class="text-gray-400 text-sm">Visao geral da loja</p></div>'+
+      '<div class="text-sm text-gray-400"><i class="fas fa-calendar mr-1"></i>'+new Date().toLocaleDateString('pt-BR',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+'</div>'+
+    '</div>'+
+    '<div class="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-8">'+
+      [
+        {icon:'fa-dollar-sign',color:'bg-rose-100 text-rose-700',val:fmt(totalRev),label:'Receita Total',sub:'todos os tempos'},
+        {icon:'fa-chart-line',color:'bg-blue-100 text-blue-700',val:fmt(monthRev),label:'Receita do Mes',sub:new Date().toLocaleDateString('pt-BR',{month:'long',year:'numeric'})},
+        {icon:'fa-receipt',color:'bg-amber-100 text-amber-700',val:orders.length,label:'Total de Pedidos',sub:''+pending+' pendentes'},
+        {icon:'fa-users',color:'bg-violet-100 text-violet-700',val:customers.length,label:'Clientes',sub:'cadastrados'},
+      ].map(function(k){return '<div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">'+
+        '<div class="flex items-center justify-between mb-3"><div class="w-10 h-10 '+k.color+' rounded-xl flex items-center justify-center"><i class="fas '+k.icon+'"></i></div></div>'+
+        '<div class="text-2xl font-bold text-gray-900 mb-0.5">'+k.val+'</div>'+
+        '<div class="text-sm font-medium text-gray-700">'+k.label+'</div>'+
+        '<div class="text-xs text-gray-400">'+k.sub+'</div>'+
+      '</div>'}).join('')+
+    '</div>'+
+    '<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">'+
+      '<div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-gray-100">'+
+        '<h3 class="font-bold text-gray-800 mb-4">Receita dos Ultimos 6 Meses</h3>'+
+        '<canvas id="rev-chart" height="100"></canvas>'+
+      '</div>'+
+      '<div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">'+
+        '<h3 class="font-bold text-gray-800 mb-4">Pedidos por Status</h3>'+
+        '<canvas id="status-chart" height="180"></canvas>'+
+      '</div>'+
+    '</div>'+
+    '<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">'+
+      '<div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">'+
+        '<div class="flex items-center justify-between mb-4"><h3 class="font-bold text-gray-800">Ultimos Pedidos</h3>'+
+          '<button onclick="switchAdminSection(\'orders\')" class="text-xs text-rose-600 hover:text-rose-800">Ver todos &rarr;</button></div>'+
+        '<div class="space-y-3">'+
+          orders.slice(0,5).map(function(o){return '<div class="flex items-center justify-between py-2 border-b border-gray-50">'+
+            '<div><div class="text-sm font-medium text-gray-800">'+o.customerName+'</div><div class="text-xs text-gray-400">'+formatDate(o.createdAt)+'</div></div>'+
+            '<div class="text-right"><div class="text-sm font-bold text-rose-700">'+fmt(o.total)+'</div>'+statusBadge(o.status)+'</div>'+
+          '</div>'}).join('')+
+        '</div>'+
+      '</div>'+
+      '<div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">'+
+        '<div class="flex items-center justify-between mb-4"><h3 class="font-bold text-gray-800">Estoque Baixo</h3>'+
+          '<button onclick="switchAdminSection(\'products\')" class="text-xs text-rose-600 hover:text-rose-800">Gerenciar &rarr;</button></div>'+
+        (lowStock===0?'<div class="text-center py-8 text-gray-400"><i class="fas fa-check-circle text-rose-500 text-3xl mb-2 block"></i>Estoque saudavel!</div>':
+        '<div class="space-y-3">'+
+          products.filter(function(p){return p.stock<=3&&p.active}).map(function(p){return '<div class="flex items-center justify-between py-2 border-b border-gray-50">'+
+            '<div class="flex items-center gap-3"><img src="'+p.images[0]+'" class="w-10 h-10 rounded-lg object-cover">'+
+              '<div><div class="text-sm font-medium text-gray-800">'+p.name.slice(0,28)+'...</div><div class="text-xs text-gray-400">SKU: '+p.sku+'</div></div></div>'+
+            '<div class="text-right"><span class="text-red-600 font-bold text-sm">'+p.stock+' restantes</span></div>'+
+          '</div>'}).join('')+
+        '</div>')+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+function initDashboardCharts(){
+  const orders=DB.orders();
+  const months=['Jul','Ago','Set','Out','Nov','Dez'];
+  const monthRevenues=[7,8,9,10,11,12].map(function(m){
+    return orders.filter(function(o){return new Date(o.createdAt).getMonth()+1===m}).reduce(function(s,o){return s+o.total},0)
+  });
+  const statusCount={entregue:0,enviado:0,processando:0,pendente:0,cancelado:0};
+  orders.forEach(function(o){statusCount[o.status]=(statusCount[o.status]||0)+1});
+  const ctx1=document.getElementById('rev-chart');
+  const ctx2=document.getElementById('status-chart');
+  if(!ctx1||!ctx2) return;
+  new Chart(ctx1,{type:'bar',data:{labels:months,datasets:[{label:'Receita (R$)',data:monthRevenues,backgroundColor:'rgba(190,24,93,0.2)',borderColor:'rgb(190,24,93)',borderWidth:2,borderRadius:8,fill:true}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:function(v){return'R$'+v.toLocaleString('pt-BR')}}}}}});
+  new Chart(ctx2,{type:'doughnut',data:{labels:Object.keys(statusCount).map(function(s){return s.charAt(0).toUpperCase()+s.slice(1)}),datasets:[{data:Object.values(statusCount),backgroundColor:['#ec4899','#3b82f6','#f59e0b','#f97316','#ef4444'],borderWidth:0}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:11},padding:10}}}}});
+}
+
+// ============================================================
+// ADMIN: PRODUCTS
+// ============================================================
+function renderAdminProducts(){
+  const products=DB.products();
+  const u=DB.currentUser();
+  const canEdit=u.role==='admin'||u.role==='seller';
+  return'<div class="p-8 fade-in">'+
+    '<div class="flex items-center justify-between mb-6">'+
+      '<div><h1 class="text-2xl font-bold text-gray-900">Produtos</h1><p class="text-gray-400 text-sm">'+products.length+' produtos cadastrados</p></div>'+
+      (u.role==='admin'?'<button onclick="startProductForm(null)" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-5 py-2.5 rounded-xl transition-colors flex items-center gap-2"><i class="fas fa-plus"></i>Novo Produto</button>':'')+
+    '</div>'+
+    '<div class="flex gap-3 mb-5">'+
+      '<input id="prod-search" type="text" placeholder="Buscar produto..." oninput="filterAdminProducts(this.value)"'+
+        'class="flex-1 px-4 py-2.5 border border-gray-200 rounded-xl focus:border-rose-500 outline-none">'+
+      '<select id="prod-cat-filter" onchange="filterAdminProducts()" class="px-4 py-2.5 border border-gray-200 rounded-xl focus:border-rose-500 outline-none bg-white">'+
+        '<option value="">Todas as categorias</option>'+
+        getCategories().map(function(c){return '<option>'+c+'</option>'}).join('')+
+      '</select>'+
+    '</div>'+
+    '<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">'+
+      '<table class="w-full">'+
+        '<thead class="bg-gray-50 border-b border-gray-100">'+
+          '<tr><th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Produto</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Categoria</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Preco</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Estoque</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>'+
+          '<th class="px-5 py-4 text-center text-xs font-semibold text-gray-500 uppercase tracking-wider">Acoes</th></tr>'+
+        '</thead>'+
+        '<tbody id="products-tbody">'+
+          products.map(function(p){return '<tr class="border-b border-gray-50 hover:bg-rose-50/30 transition-colors" data-name="'+p.name.toLowerCase()+'" data-category="'+p.category+'">'+
+            '<td class="px-5 py-4"><div class="flex items-center gap-3">'+
+              '<img src="'+p.images[0]+'" class="w-12 h-12 rounded-xl object-cover flex-shrink-0">'+
+              '<div><div class="font-medium text-gray-900 text-sm">'+p.name+'</div><div class="text-xs text-gray-400">SKU: '+p.sku+'</div></div></div></td>'+
+            '<td class="px-5 py-4"><span class="text-xs bg-rose-100 text-rose-700 px-2.5 py-1 rounded-full font-medium">'+p.category+'</span></td>'+
+            '<td class="px-5 py-4"><div class="font-bold text-rose-700 text-sm">'+fmt(p.price)+'</div>'+(p.originalPrice?'<div class="text-xs text-gray-400 line-through">'+fmt(p.originalPrice)+'</div>':'')+'</td>'+
+            '<td class="px-5 py-4">'+
+              '<input type="number" value="'+p.stock+'" min="0" onchange="updateStock(\''+p.id+'\',this.value)" class="w-16 px-2 py-1 border border-gray-200 rounded-lg text-sm focus:border-rose-500 outline-none text-center">'+
+              (p.stock<=3?'<span class="ml-1 text-xs text-red-500 font-medium">baixo</span>':'')+
+            '</td>'+
+            '<td class="px-5 py-4">'+
+              '<button onclick="toggleProductActive(\''+p.id+'\')" class="text-xs px-3 py-1.5 rounded-full font-medium transition-colors '+(p.active?'bg-rose-100 text-rose-700 hover:bg-rose-200':'bg-red-100 text-red-700 hover:bg-red-200')+'">'+(p.active?'Ativo':'Inativo')+'</button>'+
+            '</td>'+
+            '<td class="px-5 py-4"><div class="flex items-center justify-center gap-2">'+
+              '<button onclick="navigate(\'product\',{productId:\''+p.id+'\'})" title="Ver" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"><i class="fas fa-eye text-sm"></i></button>'+
+              (u.role==='admin'?'<button onclick="startProductForm(\''+p.id+'\')" title="Editar" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"><i class="fas fa-edit text-sm"></i></button>'+
+              '<button onclick="deleteProduct(\''+p.id+'\')" title="Excluir" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"><i class="fas fa-trash text-sm"></i></button>':'')+
+            '</div></td>'+
+          '</tr>'}).join('')+
+        '</tbody>'+
+      '</table>'+
+    '</div>'+
+  '</div>';
+}
+
+function filterAdminProducts(val){
+  const search=((val||document.getElementById('prod-search').value)||'').toLowerCase();
+  const cat=document.getElementById('prod-cat-filter').value;
+  document.querySelectorAll('#products-tbody tr').forEach(function(row){
+    const name=row.dataset.name||'';const category=row.dataset.category||'';
+    const show=(!search||name.indexOf(search)>=0)&&(!cat||category===cat);
+    row.style.display=show?'':'none';
+  });
+}
+
+function updateStock(id,val){
+  const products=DB.products();const p=products.find(function(x){return x.id===id});
+  if(p){p.stock=Math.max(0,parseInt(val)||0);DB.setProducts(products);showToast('Estoque atualizado!');}
+}
+
+function toggleProductActive(id){
+  const products=DB.products();const p=products.find(function(x){return x.id===id});
+  if(p){p.active=!p.active;DB.setProducts(products);renderAdminSection();showToast(p.active?'Produto ativado!':'Produto desativado','info');}
+}
+
+function deleteProduct(id){
+  if(!confirm('Tem certeza que deseja excluir este produto?')) return;
+  const products=DB.products().filter(function(x){return x.id!==id});DB.setProducts(products);
+  renderAdminSection();showToast('Produto excluido','warn');
+}
+
+function startProductForm(id){State.adminSection='product-form';State.editProductId=id;renderAdminSection()}
+
+// ============================================================
+// ADMIN: CATEGORIES
+// ============================================================
+function renderAdminCategories(){
+  var cats=getCategories();
+  var prods=DB.products();
+  return'<div class="p-8 fade-in">'+
+    '<div class="flex items-center justify-between mb-6">'+
+      '<div><h1 class="text-2xl font-bold text-gray-900">Categorias</h1><p class="text-gray-400 text-sm">'+cats.length+' categorias cadastradas</p></div>'+
+    '</div>'+
+    '<div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-6">'+
+      '<h3 class="font-bold text-gray-800 mb-4">'+(State.editingCategory?'Editar Categoria':'Nova Categoria')+'</h3>'+
+      '<div class="flex gap-3">'+
+        '<input id="cat-input" type="text" placeholder="Nome da categoria..." value="'+(State.editingCategory||'')+'"'+
+          ' class="flex-1 px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 outline-none"'+
+          ' onkeydown="if(event.key===\'Enter\')saveCategory()">'+
+        '<button onclick="saveCategory()" class="bg-rose-600 hover:bg-rose-500 text-white font-bold px-6 py-3 rounded-xl transition-colors flex items-center gap-2">'+
+          '<i class="fas '+(State.editingCategory?'fa-save':'fa-plus')+'"></i>'+(State.editingCategory?'Salvar':'Adicionar')+
+        '</button>'+
+        (State.editingCategory?'<button onclick="cancelEditCategory()" class="px-6 py-3 border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 font-medium transition-colors">Cancelar</button>':'')+
+      '</div>'+
+    '</div>'+
+    '<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">'+
+      '<table class="w-full">'+
+        '<thead class="bg-gray-50 border-b border-gray-100">'+
+          '<tr><th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Categoria</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Produtos</th>'+
+          '<th class="px-5 py-4 text-center text-xs font-semibold text-gray-500 uppercase">Acoes</th></tr>'+
+        '</thead>'+
+        '<tbody>'+
+          cats.map(function(c){return '<tr class="border-b border-gray-50 hover:bg-rose-50/30 transition-colors">'+
+            '<td class="px-5 py-4"><div class="flex items-center gap-3"><div class="w-10 h-10 bg-rose-100 rounded-xl flex items-center justify-center text-rose-700"><i class="fas '+(iconForCat(c))+'"></i></div>'+
+              '<span class="font-medium text-gray-900">'+c+'</span></div></td>'+
+            '<td class="px-5 py-4"><span class="font-bold text-gray-800">'+prods.filter(function(p){return p.category===c}).length+'</span><span class="text-xs text-gray-400 ml-1">produtos</span></td>'+
+            '<td class="px-5 py-4"><div class="flex items-center justify-center gap-2">'+
+              '<button onclick="startEditCategory(\''+c+'\')" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors" title="Editar"><i class="fas fa-edit text-sm"></i></button>'+
+              '<button onclick="deleteCategory(\''+c+'\')" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors" title="Excluir"><i class="fas fa-trash text-sm"></i></button>'+
+            '</div></td>'+
+          '</tr>'}).join('')+
+        '</tbody>'+
+      '</table>'+
+    '</div>'+
+  '</div>';
+}
+
+function saveCategory(){
+  var input=document.getElementById('cat-input');
+  var name=input.value.trim();
+  if(!name){showToast('Digite um nome para a categoria','warn');return}
+  var cats=getCategories();
+  if(State.editingCategory){
+    var old=State.editingCategory;
+    if(name!==old&&cats.indexOf(name)>=0){showToast('Ja existe uma categoria com este nome','error');return}
+    var idx=cats.indexOf(old);
+    if(idx>=0) cats[idx]=name;
+    var prods=DB.products();
+    prods.forEach(function(p){if(p.category===old)p.category=name});
+    DB.setProducts(prods);
+    if(COPILOT_TEMPLATES[old]){COPILOT_TEMPLATES[name]=COPILOT_TEMPLATES[old];delete COPILOT_TEMPLATES[old]}
+    showToast('Categoria renomeada com sucesso!');
+    State.editingCategory=null;
+  } else {
+    if(cats.indexOf(name)>=0){showToast('Ja existe uma categoria com este nome','error');return}
+    cats.push(name);
+    showToast('Categoria adicionada com sucesso!');
+  }
+  DB.s('categories',cats);
+  renderAdminSection();
+  renderCategoryNavs();
+}
+
+function startEditCategory(name){
+  State.editingCategory=name;
+  renderAdminSection();
+}
+
+function cancelEditCategory(){
+  State.editingCategory=null;
+  renderAdminSection();
+}
+
+function deleteCategory(name){
+  if(!confirm('Tem certeza que deseja excluir a categoria "'+name+'"?')) return;
+  var cats=getCategories();
+  var prods=DB.products();
+  var count=prods.filter(function(p){return p.category===name}).length;
+  if(count>0){
+    var other=cats.find(function(c){return c!==name});
+    if(other){
+      prods.forEach(function(p){if(p.category===name)p.category=other});
+    } else {
+      prods.forEach(function(p){if(p.category===name)p.category=''});
+    }
+    DB.setProducts(prods);
+  }
+  DB.s('categories',cats.filter(function(c){return c!==name}));
+  delete COPILOT_TEMPLATES[name];
+  showToast('Categoria "'+name+'" excluida'+(count>0?'. Produtos reatribuidos.':''),'warn');
+  renderAdminSection();
+  renderCategoryNavs();
+}
+
+// ============================================================
+// ADMIN: PRODUCT FORM
+// ============================================================
+function renderProductForm(id){
+  const p=id?DB.products().find(function(x){return x.id===id}):null;
+  function v(key){return p?p[key]||'':''}
+  return'<div class="p-8 fade-in max-w-3xl">'+
+    '<div class="flex items-center gap-3 mb-6">'+
+      '<button onclick="switchAdminSection(\'products\')" class="text-gray-400 hover:text-gray-700 transition-colors"><i class="fas fa-arrow-left text-lg"></i></button>'+
+      '<div><h1 class="text-2xl font-bold text-gray-900">'+(p?'Editar':'Novo')+' Produto</h1><p class="text-gray-400 text-sm">'+(p?'SKU: '+p.sku:'Preencha os dados do produto')+'</p></div>'+
+    '</div>'+
+    '<form onsubmit="saveProduct(event,\''+(id||'')+'\')" class="space-y-6">'+
+      '<div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">'+
+        '<h3 class="font-bold text-gray-800 mb-4">Informacoes Basicas</h3>'+
+        '<div class="grid grid-cols-2 gap-4">'+
+          '<div class="col-span-2"><label class="text-sm text-gray-600 mb-1 block">Nome do Produto *</label>'+
+            '<input name="name" required value="'+v('name')+'" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="Ex: Vaso de Cerâmica Pintado"></div>'+
+          '<div><label class="text-sm text-gray-600 mb-1 block">Categoria *</label>'+
+            '<select name="category" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 outline-none bg-white cursor-pointer">'+
+              '<option value="">Selecione...</option>'+
+              getCategories().map(function(c){return '<option '+(v('category')===c?'selected':'')+'>'+c+'</option>'}).join('')+
+            '</select></div>'+
+          '<div><label class="text-sm text-gray-600 mb-1 block">Marca</label>'+
+            '<input name="brand" value="'+v('brand')+'" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="Ex: Ateliê Cerâmico"></div>'+
+          '<div><label class="text-sm text-gray-600 mb-1 block">Técnica Utilizada</label>'+
+            '<select name="technique" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 outline-none bg-white cursor-pointer">'+
+              '<option value="">Selecione...</option>'+
+              ALL_TECHNIQUES.map(function(t){return '<option '+(v('technique')===t?'selected':'')+'>'+t+'</option>'}).join('')+
+            '</select></div>'+
+          '<div><label class="text-sm text-gray-600 mb-1 block">Artesão (nome)</label>'+
+            '<input name="artisan" value="'+v('artisan')+'" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="Ex: Dona Maria"></div>'+
+          '<div><label class="text-sm text-gray-600 mb-1 block">Unidade (kg, ml, un, l)</label>'+
+            '<input name="unitType" value="'+v('unitType')+'" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="Ex: kg, ml, un, l"></div>'+
+          '<div><label class="text-sm text-gray-600 mb-1 block">Quantidade por Unidade</label>'+
+            '<input name="unitQty" type="number" step="0.1" min="0" value="'+v('unitQty')+'" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="Ex: 15"></div>'+
+          '<div><label class="text-sm text-gray-600 mb-1 block">SKU *</label>'+
+            '<input name="sku" required value="'+v('sku')+'" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="EX-001"></div>'+
+          '<div><label class="text-sm text-gray-600 mb-1 block">Preco (R$) *</label>'+
+            '<input name="price" type="number" step="0.01" min="0" required value="'+v('price')+'" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="99.90"></div>'+
+          '<div><label class="text-sm text-gray-600 mb-1 block">Preco Original (R$)</label>'+
+            '<input name="originalPrice" type="number" step="0.01" min="0" value="'+v('originalPrice')+'" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="(opcional)"></div>'+
+          '<div><label class="text-sm text-gray-600 mb-1 block">Estoque *</label>'+
+            '<input name="stock" type="number" min="0" required value="'+v('stock')+'" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="0"></div>'+
+          '<div><label class="text-sm text-gray-600 mb-1 block">Tags (separadas por virgula)</label>'+
+            '<input name="tags" value="'+(p?p.tags.join(', '):'')+'" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none" placeholder="ceramica, decoracao, pintado"></div>'+
+          '<div class="col-span-2"><label class="text-sm text-gray-600 mb-1 block">URLs das Imagens (uma por linha) *</label>'+
+            '<textarea name="images" rows="2" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none resize-none" placeholder="https://...">'+(p?p.images.join('\n'):'')+'</textarea></div>'+
+          '<div class="col-span-2">'+
+            '<div class="flex items-center justify-between mb-1"><label class="text-sm text-gray-600">Descricao *</label>'+
+              '<button type="button" onclick="openCopilotDescGen()" class="text-xs bg-violet-600 hover:bg-violet-500 text-white px-3 py-1.5 rounded-lg transition-colors"><i class="fas fa-robot mr-1.5"></i>Gerar com Copilot IA</button></div>'+
+            '<textarea name="description" id="desc-textarea" rows="4" required class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none resize-none" placeholder="Descreva o produto em detalhes...">'+v('description')+'</textarea>'+
+          '</div>'+
+          '<div class="col-span-2"><label class="text-sm text-gray-600 mb-1 block">Materiais Utilizados</label>'+
+            '<textarea name="materials" rows="2" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none resize-none" placeholder="Ex: Ceramica, Esmalte, Tinta acrilica">'+(p?p.materials||'':'')+'</textarea></div>'+
+        '</div>'+
+        '<div class="mt-4 flex items-center gap-6 flex-wrap">'+
+          '<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="featured" '+(p&&p.featured?'checked':'')+' class="w-4 h-4 rounded accent-rose-500"><span class="text-sm text-gray-700">Produto em Destaque</span></label>'+
+          '<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="active" '+(!p||p.active?'checked':'')+' class="w-4 h-4 rounded accent-rose-500"><span class="text-sm text-gray-700">Produto Ativo</span></label>'+
+          '<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" name="isUnique" '+(p&&p.isUnique?'checked':'')+' class="w-4 h-4 rounded accent-rose-500"><span class="text-sm text-gray-700">Peça Única / Exclusiva</span></label>'+
+        '</div>'+
+      '</div>'+
+      '<div class="flex gap-4">'+
+        '<button type="submit" class="flex-1 bg-rose-600 hover:bg-rose-500 text-white font-bold py-3.5 rounded-xl transition-all hover:shadow-lg"><i class="fas fa-save mr-2"></i>'+(p?'Salvar Alteracoes':'Criar Produto')+'</button>'+
+        '<button type="button" onclick="switchAdminSection(\'products\')" class="px-6 py-3.5 border border-gray-200 rounded-xl hover:bg-gray-50 text-gray-600 font-medium transition-colors">Cancelar</button>'+
+      '</div>'+
+    '</form>'+
+  '</div>';
+}
+
+function saveProduct(e,id){
+  e.preventDefault();
+  const f=new FormData(e.target);
+  const products=DB.products();
+  const data={
+    name:f.get('name'),category:f.get('category'),sku:f.get('sku'),brand:f.get('brand')||null,
+    technique:f.get('technique')||null,artisan:f.get('artisan')||null,
+    unitType:f.get('unitType')||'un',unitQty:parseFloat(f.get('unitQty'))||1,
+    price:parseFloat(f.get('price')),
+    originalPrice:f.get('originalPrice')?parseFloat(f.get('originalPrice')):null,
+    stock:parseInt(f.get('stock')),
+    tags:f.get('tags').split(',').map(function(t){return t.trim()}).filter(Boolean),
+    images:f.get('images').split('\n').map(function(t){return t.trim()}).filter(Boolean),
+    description:f.get('description'),materials:f.get('materials')||'',
+    featured:f.get('featured')==='on',active:f.get('active')==='on',isUnique:f.get('isUnique')==='on',
+  };
+  if(id){
+    const idx=products.findIndex(function(x){return x.id===id});
+    if(idx>=0) products[idx]=Object.assign({},products[idx],data);
+    showToast('Produto atualizado com sucesso!');
+  } else {
+    products.unshift(Object.assign({id:'p'+genId()},data,{rating:0,reviews:0,createdAt:new Date().toISOString()}));
+    showToast('Produto criado com sucesso!');
+  }
+  DB.setProducts(products);
+  switchAdminSection('products');
+}
+
+// ============================================================
+// ADMIN: ORDERS
+// ============================================================
+function renderAdminOrders(){
+  const orders=DB.orders();
+  const statuses=['todos','pendente','processando','enviado','entregue','cancelado'];
+  return'<div class="p-8 fade-in">'+
+    '<div class="flex items-center justify-between mb-6">'+
+      '<div><h1 class="text-2xl font-bold text-gray-900">Pedidos</h1><p class="text-gray-400 text-sm">'+orders.length+' pedidos no total</p></div>'+
+    '</div>'+
+    '<div class="flex gap-2 mb-5 overflow-x-auto pb-2">'+
+      statuses.map(function(s){return '<button onclick="filterOrdersByStatus(\''+s+'\')" id="ostatus-'+s+'"'+
+        'class="px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors '+(s==='todos'?'bg-rose-600 text-white':'bg-white text-gray-600 border border-gray-200 hover:border-rose-300')+'">'+
+        (s.charAt(0).toUpperCase()+s.slice(1))+
+        ' <span class="ml-1 text-xs">('+(s==='todos'?orders.length:orders.filter(function(o){return o.status===s}).length)+')</span>'+
+      '</button>'}).join('')+
+    '</div>'+
+    '<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">'+
+      '<table class="w-full">'+
+        '<thead class="bg-gray-50 border-b border-gray-100">'+
+          '<tr><th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Pedido</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Cliente</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Data</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Total</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Pagamento</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Status</th>'+
+          '<th class="px-5 py-4 text-center text-xs font-semibold text-gray-500 uppercase">Acoes</th></tr>'+
+        '</thead>'+
+        '<tbody id="orders-tbody">'+
+          orders.map(function(o){return '<tr class="border-b border-gray-50 hover:bg-rose-50/30 transition-colors" data-status="'+o.status+'">'+
+            '<td class="px-5 py-4"><span class="text-sm font-mono font-bold text-gray-700">#'+o.id.slice(-6).toUpperCase()+'</span></td>'+
+            '<td class="px-5 py-4"><div class="text-sm font-medium text-gray-800">'+o.customerName+'</div><div class="text-xs text-gray-400">'+o.items.length+' item(s)</div></td>'+
+            '<td class="px-5 py-4 text-sm text-gray-600">'+formatDate(o.createdAt)+'</td>'+
+            '<td class="px-5 py-4 text-sm font-bold text-rose-700">'+fmt(o.total)+'</td>'+
+            '<td class="px-5 py-4"><span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded-full capitalize">'+o.payment+'</span></td>'+
+            '<td class="px-5 py-4">'+
+              '<select onchange="updateOrderStatus(\''+o.id+'\',this.value)" class="text-xs border border-gray-200 rounded-lg px-2 py-1.5 outline-none focus:border-rose-500 bg-white cursor-pointer capitalize">'+
+                ['pendente','processando','enviado','entregue','cancelado'].map(function(s){return '<option value="'+s+'" '+(o.status===s?'selected':'')+'>'+(s.charAt(0).toUpperCase()+s.slice(1))+'</option>'}).join('')+
+              '</select>'+
+            '</td>'+
+            '<td class="px-5 py-4"><button onclick="viewOrderDetail(\''+o.id+'\')" class="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 transition-colors mx-auto"><i class="fas fa-eye text-sm"></i></button></td>'+
+          '</tr>'}).join('')+
+        '</tbody>'+
+      '</table>'+
+    '</div>'+
+  '</div>';
+}
+
+function filterOrdersByStatus(status){
+  document.querySelectorAll('[id^=ostatus-]').forEach(function(btn){
+    btn.className=btn.className.replace(/bg-rose-600 text-white/g,'bg-white text-gray-600 border border-gray-200 hover:border-rose-300');
+  });
+  const active=document.getElementById('ostatus-'+status);
+  if(active) active.className=active.className.replace('bg-white text-gray-600 border border-gray-200 hover:border-rose-300','bg-rose-600 text-white');
+  document.querySelectorAll('#orders-tbody tr').forEach(function(row){
+    row.style.display=(status==='todos'||row.dataset.status===status)?'':'none';
+  });
+}
+
+function updateOrderStatus(id,status){
+  const orders=DB.orders();const o=orders.find(function(x){return x.id===id});
+  if(o){o.status=status;DB.setOrders(orders);showToast('Status atualizado: '+status);}
+}
+
+function viewOrderDetail(id){
+  const o=DB.orders().find(function(x){return x.id===id});if(!o) return;
+  const html='<div class="fixed inset-0 flex items-center justify-center z-50 px-4">'+
+    '<div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 relative">'+
+      '<button onclick="this.closest(\'.fixed\').remove()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700"><i class="fas fa-times text-lg"></i></button>'+
+      '<h3 class="font-bold text-lg mb-1">Pedido #'+o.id.slice(-6).toUpperCase()+'</h3>'+
+      '<p class="text-sm text-gray-400 mb-4">'+formatDate(o.createdAt)+' '+statusBadge(o.status)+'</p>'+
+      '<div class="space-y-2 mb-4 border-t border-b border-gray-100 py-4">'+
+        o.items.map(function(item){return '<div class="flex justify-between text-sm"><span class="text-gray-700">'+item.name+' <span class="text-gray-400">x'+item.qty+'</span></span><span class="font-medium">'+fmt(item.price*item.qty)+'</span></div>'}).join('')+
+      '</div>'+
+      '<div class="space-y-1 text-sm mb-4">'+
+        '<div class="flex justify-between text-gray-600"><span>Subtotal</span><span>'+fmt(o.subtotal)+'</span></div>'+
+        '<div class="flex justify-between text-gray-600"><span>Frete</span><span>'+(o.shipping===0?'Gratis':fmt(o.shipping))+'</span></div>'+
+        '<div class="flex justify-between font-bold text-base"><span>Total</span><span class="text-rose-700">'+fmt(o.total)+'</span></div>'+
+      '</div>'+
+      '<div class="bg-gray-50 rounded-xl p-3 text-sm text-gray-600">'+
+        '<strong>Cliente:</strong> '+o.customerName+'<br>'+
+        '<strong>Pagamento:</strong> '+o.payment+
+        (o.giftWrap?'<br><strong>Embalagem Presente:</strong> Sim'+(o.giftFee?' (+R$ '+o.giftFee.toFixed(2).replace('.',',')+')':'')+(o.giftMessage?'<br><em>"'+o.giftMessage+'"</em>':''):'')+
+        (o.address?'<br><strong>Endereco:</strong> '+(o.address.street||'')+' '+(o.address.number||'')+', '+(o.address.city||'')+' - '+(o.address.state||''):'')+
+      '</div>'+
+    '</div>'+
+  '</div>';
+  document.body.insertAdjacentHTML('beforeend',html);
+}
+
+// ============================================================
+// ADMIN: CUSTOMERS
+// ============================================================
+function renderAdminCustomers(){
+  const customers=DB.customers();
+  return'<div class="p-8 fade-in">'+
+    '<div class="flex items-center justify-between mb-6">'+
+      '<div><h1 class="text-2xl font-bold text-gray-900">Clientes</h1><p class="text-gray-400 text-sm">'+customers.length+' clientes cadastrados</p></div>'+
+    '</div>'+
+    '<div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">'+
+      '<table class="w-full">'+
+        '<thead class="bg-gray-50 border-b border-gray-100">'+
+          '<tr><th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Cliente</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Contato</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Localizacao</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Pedidos</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Total Gasto</th>'+
+          '<th class="px-5 py-4 text-left text-xs font-semibold text-gray-500 uppercase">Desde</th></tr>'+
+        '</thead>'+
+        '<tbody>'+
+          customers.sort(function(a,b){return b.totalSpent-a.totalSpent}).map(function(c){return '<tr class="border-b border-gray-50 hover:bg-rose-50/30 transition-colors">'+
+            '<td class="px-5 py-4"><div class="flex items-center gap-3"><div class="w-10 h-10 bg-rose-100 rounded-full flex items-center justify-center font-bold text-rose-700 text-sm">'+c.name.charAt(0)+'</div>'+
+              '<div class="font-medium text-gray-900 text-sm">'+c.name+'</div></div></td>'+
+            '<td class="px-5 py-4"><div class="text-sm text-gray-700">'+c.email+'</div><div class="text-xs text-gray-400">'+c.phone+'</div></td>'+
+            '<td class="px-5 py-4 text-sm text-gray-600">'+c.city+' - '+c.state+'</td>'+
+            '<td class="px-5 py-4"><span class="text-sm font-bold text-gray-800">'+c.orders.length+'</span><span class="text-xs text-gray-400 ml-1">pedidos</span></td>'+
+            '<td class="px-5 py-4 text-sm font-bold text-rose-700">'+fmt(c.totalSpent)+'</td>'+
+            '<td class="px-5 py-4 text-sm text-gray-400">'+formatDate(c.createdAt)+'</td>'+
+          '</tr>'}).join('')+
+        '</tbody>'+
+      '</table>'+
+    '</div>'+
+  '</div>';
+}
+
+// ============================================================
+// ADMIN: COPILOT PAGE
+// ============================================================
+function renderCopilotPage(){
+  const orders=DB.orders();const products=DB.products();const totalRev=orders.reduce(function(s,o){return s+o.total},0);
+  const delivered=orders.filter(function(o){return o.status==='entregue'});
+  const topProducts=getTopProducts();
+  return'<div class="p-8 fade-in">'+
+    '<div class="flex items-center justify-between mb-8">'+
+      '<div><h1 class="text-2xl font-bold text-gray-900 flex items-center gap-3"><div class="w-10 h-10 bg-violet-600 rounded-xl flex items-center justify-center text-white"><i class="fas fa-robot"></i></div>Copilot IA</h1>'+
+      '<p class="text-gray-400 text-sm mt-1">Gere descricoes e analise o desempenho da loja</p></div>'+
+    '</div>'+
+    '<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">'+
+      '<div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">'+
+        '<h3 class="font-bold text-gray-800 mb-1 flex items-center gap-2"><i class="fas fa-magic text-violet-500"></i>Gerador de Descricoes</h3>'+
+        '<p class="text-xs text-gray-400 mb-5">Gere descricoes profissionais para suas pecas artesanais</p>'+
+        '<div class="space-y-4">'+
+          '<div><label class="text-sm text-gray-600 mb-1.5 block">Nome do Produto</label>'+
+            '<input id="cp-name" type="text" placeholder="Ex: Vaso de Cerâmica Pintado" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-violet-400 focus:ring-2 focus:ring-violet-100 outline-none text-sm"></div>'+
+          '<div><label class="text-sm text-gray-600 mb-1.5 block">Categoria</label>'+
+            '<select id="cp-cat" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-violet-400 outline-none bg-white cursor-pointer text-sm">'+
+              '<option value="">Selecione...</option>'+
+              getCategories().map(function(c){return '<option>'+c+'</option>'}).join('')+
+            '</select></div>'+
+          '<div><label class="text-sm text-gray-600 mb-1.5 block">Caracteristicas (opcional)</label>'+
+            '<input id="cp-features" type="text" placeholder="Ex: pintado a mao, ceramica, 30cm" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-violet-400 focus:ring-2 focus:ring-violet-100 outline-none text-sm"></div>'+
+          '<button onclick="runCopilotDesc()" class="w-full bg-violet-600 hover:bg-violet-500 text-white font-bold py-3.5 rounded-xl transition-all flex items-center justify-center gap-2"><i class="fas fa-robot"></i>Gerar Descricao com IA</button>'+
+        '</div>'+
+        '<div id="cp-output" class="mt-4 hidden">'+
+          '<label class="text-sm text-gray-600 mb-1.5 block font-medium">Descricao Gerada:</label>'+
+          '<div id="cp-text" class="bg-violet-50 border border-violet-200 rounded-xl p-4 text-sm text-gray-700 leading-relaxed min-h-[80px]"></div>'+
+          '<div class="flex gap-2 mt-3">'+
+            '<button onclick="copyDesc()" class="flex-1 text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 py-2 rounded-lg transition-colors"><i class="fas fa-copy mr-1"></i>Copiar</button>'+
+            '<button onclick="usedInForm()" class="flex-1 text-xs bg-violet-600 hover:bg-violet-500 text-white py-2 rounded-lg transition-colors"><i class="fas fa-arrow-right mr-1"></i>Usar no formulario</button>'+
+          '</div>'+
+        '</div>'+
+      '</div>'+
+      '<div class="bg-gradient-to-br from-rose-700 to-violet-800 rounded-2xl p-6 text-white">'+
+        '<h3 class="font-bold mb-1 flex items-center gap-2"><i class="fas fa-lightbulb text-yellow-300"></i>Insights de IA</h3>'+
+        '<p class="text-rose-200 text-xs mb-5">Analise automatica do desempenho da loja</p>'+
+        '<div id="ai-insights">'+generateInsights(orders,products)+'</div>'+
+        '<button onclick="refreshInsights()" class="mt-4 w-full bg-white/20 hover:bg-white/30 text-white text-xs font-medium py-2.5 rounded-xl transition-colors"><i class="fas fa-sync-alt mr-1.5"></i>Atualizar Analise</button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">'+
+      '<div class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-gray-100">'+
+        '<h3 class="font-bold text-gray-800 mb-4">Evolucao de Receita - Ultimos 6 Meses</h3>'+
+        '<canvas id="copilot-rev-chart" height="90"></canvas>'+
+      '</div>'+
+      '<div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">'+
+        '<h3 class="font-bold text-gray-800 mb-4">Receita por Categoria</h3>'+
+        '<canvas id="cat-chart" height="180"></canvas>'+
+      '</div>'+
+    '</div>'+
+    '<div class="grid grid-cols-1 lg:grid-cols-2 gap-6">'+
+      '<div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">'+
+        '<h3 class="font-bold text-gray-800 mb-4"><i class="fas fa-trophy text-amber-500 mr-2"></i>Top Produtos por Receita</h3>'+
+        '<div class="space-y-3">'+
+          topProducts.map(function(tp,i){return '<div class="flex items-center gap-3">'+
+            '<div class="w-7 h-7 '+(i===0?'bg-amber-400':i===1?'bg-gray-300':i===2?'bg-amber-700':'bg-gray-100')+' rounded-full flex items-center justify-center text-white text-xs font-bold">'+(i+1)+'</div>'+
+            '<div class="flex-1 min-w-0"><div class="text-sm font-medium text-gray-800 truncate">'+tp.name+'</div>'+
+            '<div class="flex items-center gap-2 mt-0.5"><div class="h-1.5 bg-amber-400 rounded-full" style="width:'+Math.round(tp.revenue/topProducts[0].revenue*100)+'%"></div></div></div>'+
+            '<div class="text-sm font-bold text-rose-700 whitespace-nowrap">'+fmt(tp.revenue)+'</div>'+
+          '</div>'}).join('')+
+        '</div>'+
+      '</div>'+
+      '<div class="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">'+
+        '<h3 class="font-bold text-gray-800 mb-4"><i class="fas fa-filter text-blue-500 mr-2"></i>Metricas de Desempenho</h3>'+
+        '<div class="space-y-4">'+
+          [
+            {label:'Taxa de Entrega',val:Math.round(delivered.length/orders.length*100)+'%',color:'bg-rose-500',desc:'pedidos entregues'},
+            {label:'Ticket Medio',val:fmt(totalRev/orders.length),color:'bg-amber-500',desc:'por pedido'},
+            {label:'Produtos Ativos',val:products.filter(function(p){return p.active}).length,color:'bg-blue-500',desc:'em estoque'},
+            {label:'Receita Total',val:fmt(totalRev),color:'bg-violet-500',desc:'todos os tempos'},
+          ].map(function(m){return '<div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl">'+
+            '<div class="flex items-center gap-3"><div class="w-3 h-3 rounded-full '+m.color+'"></div>'+
+            '<div><div class="text-sm font-medium text-gray-700">'+m.label+'</div><div class="text-xs text-gray-400">'+m.desc+'</div></div></div>'+
+            '<div class="text-base font-bold text-gray-900">'+m.val+'</div>'+
+          '</div>'}).join('')+
+        '</div>'+
+      '</div>'+
+    '</div>'+
+  '</div>';
+}
+
+function getTopProducts(){
+  const orders=DB.orders();
+  const map={};
+  orders.forEach(function(o){o.items.forEach(function(item){
+    if(!map[item.productId]) map[item.productId]={productId:item.productId,name:item.name,qty:0,revenue:0};
+    map[item.productId].qty+=item.qty;
+    map[item.productId].revenue+=item.price*item.qty;
+  })});
+  return Object.values(map).sort(function(a,b){return b.revenue-a.revenue}).slice(0,6);
+}
+
+function generateInsights(orders,products){
+  const totalRev=orders.reduce(function(s,o){return s+o.total},0);
+  const avgTicket=totalRev/orders.length;
+  const lowStock=products.filter(function(p){return p.stock<=3&&p.active});
+  const pending=orders.filter(function(o){return o.status==='pendente'});
+  const top=getTopProducts();
+  const insights=[
+    {icon:'📈',text:'Receita total de <strong>'+fmt(totalRev)+'</strong> com ticket medio de <strong>'+fmt(avgTicket)+'</strong>.'},
+    {icon:'🏆',text:'<strong>'+(top[0]?.name||'N/A')+'</strong> e seu produto mais vendido. Considere aumentar o estoque.'},
+    lowStock.length>0?{icon:'⚠️',text:'<strong>'+lowStock.length+' produto(s)</strong> com estoque critico. Reposicao urgente!'}:
+    {icon:'✅',text:'Estoque saudavel em todos os produtos.'},
+    pending.length>0?{icon:'🔔',text:'<strong>'+pending.length+' pedido(s)</strong> pendentes aguardando processamento.'}:
+    {icon:'🎉',text:'Nenhum pedido pendente!'},
+  ];
+  return insights.map(function(i){return '<div class="flex gap-3 mb-3 bg-white/10 rounded-xl p-3"><span class="text-lg">'+i.icon+'</span><p class="text-sm text-rose-100 leading-relaxed">'+i.text+'</p></div>'}).join('');
+}
+
+function refreshInsights(){
+  document.getElementById('ai-insights').innerHTML=generateInsights(DB.orders(),DB.products());
+  showToast('Insights atualizados!','info');
+}
+
+function initCopilotChart(){
+  const orders=DB.orders();
+  const months=['Jul','Ago','Set','Out','Nov','Dez'];
+  const monthRevenues=[7,8,9,10,11,12].map(function(m){
+    return orders.filter(function(o){return new Date(o.createdAt).getMonth()+1===m}).reduce(function(s,o){return s+o.total},0)
+  });
+  const ctx1=document.getElementById('copilot-rev-chart');
+  if(ctx1) new Chart(ctx1,{type:'line',data:{labels:months,datasets:[{label:'Receita',data:monthRevenues,borderColor:'rgb(124,58,237)',backgroundColor:'rgba(124,58,237,0.1)',borderWidth:3,fill:true,tension:0.4,pointBackgroundColor:'rgb(124,58,237)',pointRadius:5}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{callback:function(v){return'R$'+v.toLocaleString('pt-BR')}}}}}});
+  const catRev={};
+  orders.forEach(function(o){o.items.forEach(function(item){
+    const p=DB.products().find(function(x){return x.id===item.productId});
+    if(p){catRev[p.category]=(catRev[p.category]||0)+item.price*item.qty;}
+  })});
+  const ctx2=document.getElementById('cat-chart');
+  if(ctx2) new Chart(ctx2,{type:'pie',data:{labels:Object.keys(catRev),datasets:[{data:Object.values(catRev),backgroundColor:['#f59e0b','#7c3aed','#3b82f6','#ec4899','#f97316','#ef4444','#8b5cf6','#14b8a6'],borderWidth:0}]},options:{responsive:true,plugins:{legend:{position:'bottom',labels:{font:{size:11},padding:8}}}}});
+}
+
+// ============================================================
+// COPILOT: DESCRIPTION GENERATOR (Atelie Criativo Templates)
+// ============================================================
+const COPILOT_TEMPLATES = {
+  'Cerâmica':[
+    '{name} e uma peca unica em ceramica artesanal, modelada e pintada inteiramente a mao. {features}Cada detalhe reflete o cuidado e a dedicacao do artesao, resultando em uma obra funcional e decorativa que carrega historia e autenticidade.',
+    '{name} foi criado com argila selecionada e queimado em forno artesanal. {features}O esmaltado brilhante e as cores vibrantes fazem desta peca um item especial para decorar sua casa ou presentear alguem querido.',
+  ],
+  'Bordado':[
+    '{name} e bordado a mao com fios de alta qualidade sobre tecido 100% algodao. {features}Cada ponto e cuidadosamente executado por artesas experientes, resultando em um trabalho delicado e cheio de vida. Ideal para presentear ou decorar.',
+    '{name} une a tradicao do bordado manual com designs contemporaneos. {features}Feito com amor e paciencia, cada peca carrega a alma de quem a criou. Perfeito para quem valoriza o feito a mao.',
+  ],
+  'Pintura':[
+    '{name} e uma obra original pintada a mao por artista talentoso. {features}Cada tela e unica e captura a sensibilidade e a visao artistica do seu criador. Tintas de alta durabilidade e materiais nobres garantem que sua arte dure por geracoes.',
+    '{name} traz a beleza das cores e formas para o seu espaco. {features}Pintura em tela de alta qualidade, com acabamento que realca cada detalhe. Uma peca que transforma qualquer ambiente.',
+  ],
+  'Madeira':[
+    '{name} e esculpido em madeira macica por artesaos que dominam a arte da marcenaria artesanal. {features}O acabamento cuidadoso realca os veios naturais da madeira, criando uma peca unica e cheia de personalidade. Sustentavel e duravel.',
+    '{name} e fabricado com madeira de reflorestamento e tratado com verniz ecologico. {features}O design artesanal une funcionalidade e beleza, perfeito para quem busca pecas exclusivas e sustentaveis.',
+  ],
+  'Velas & Sabonetes':[
+    '{name} e produzido artesanalmente com ingredientes naturais selecionados. {features}Sem quimicas agressivas, cada peca e pensada para proporcionar bem-estar e aconchego. Aromas suaves que transformam seu lar em um refugio de paz.',
+    '{name} une sustentabilidade e cuidado com a pele. {features}Feito a mao em pequenos lotes, garantindo frescor e qualidade. Embalagem artesanal que tambem e um presente para os olhos.',
+  ],
+  'Cestaria':[
+    '{name} e trançado a mao com fibras naturais por artesaos que preservam a tradicao da cestaria brasileira. {features}Resistente e versatil, cada peca e unica e carrega a historia e a cultura do nosso povo.',
+    '{name} e confeccionado com materiais sustentaveis colhidos da natureza. {features}O trançado manual garante resistencia e beleza, perfeito para organizar a casa com estilo e consciencia ecologica.',
+  ],
+  'Decoração':[
+    '{name} foi criado para transformar ambientes com a beleza do artesanato brasileiro. {features}Cada detalhe e pensado para trazer aconchego, cor e personalidade para sua casa. Uma peca que faz toda a diferenca na decoracao.',
+    '{name} e a prova de que o feito a mao tem um valor especial. {features}Com materiais selecionados e acabamento impecavel, esta peca e perfeita para quem busca exclusividade e qualidade na decoracao do lar.',
+  ],
+  'Bijuterias':[
+    '{name} e uma joia artesanal criada com materiais nobres e design exclusivo. {features}Cada peca e montada a mao por artesa especializado, resultando em um acessorio unico que realca a beleza e a personalidade de quem usa.',
+    '{name} combina tradicao artesanal com tendencias contemporaneas. {features}Feito com carinho e atencao aos detalhes, e o acessorio perfeito para quem apreca o feito a mao e a originalidade.',
+  ],
+};
+
+let _generatedDesc='';
+
+function runCopilotDesc(){
+  const name=document.getElementById('cp-name').value.trim();
+  const cat=document.getElementById('cp-cat').value;
+  const features=document.getElementById('cp-features').value.trim();
+  if(!name||!cat){showToast('Preencha o nome e a categoria','warn');return}
+  const output=document.getElementById('cp-output');
+  const textEl=document.getElementById('cp-text');
+  output.classList.remove('hidden');
+  textEl.innerHTML='<span class="typing-cursor text-violet-400">Gerando descricao com IA...</span>';
+  const templates=COPILOT_TEMPLATES[cat]||COPILOT_TEMPLATES['Cerâmica'];
+  const tpl=templates[Math.floor(Math.random()*templates.length)];
+  const featStr=features?', com '+features+', ':' ';
+  const result=tpl.replace(/{name}/g,name).replace(/{features}/g,featStr);
+  _generatedDesc=result;
+  let i=0;let txt='';
+  const interval=setInterval(function(){
+    if(i<result.length){txt+=result[i];textEl.innerHTML=txt+'<span class="typing-cursor">▍</span>';i++;}
+    else{textEl.innerHTML=result;clearInterval(interval);}
+  },15);
+}
+
+function copyDesc(){if(_generatedDesc)navigator.clipboard.writeText(_generatedDesc).then(function(){showToast('Descricao copiada!')})}
+function usedInForm(){const ta=document.getElementById('desc-textarea');if(ta&&_generatedDesc){ta.value=_generatedDesc;closeAllPanels();showToast('Descricao aplicada ao formulario!')}}
+
+function openCopilotDescGen(){
+  if(State.adminSection==='product-form'){
+    const formName=document.querySelector('[name=name]');
+    const formCat=document.querySelector('[name=category]');
+    if(formName) document.getElementById('cp-name').value=formName.value;
+    if(formCat) document.getElementById('cp-cat').value=formCat.value;
+  }
+  State.copilotTab='desc';switchCopilotTab('desc');
+  openCopilotPanel();
+}
+
+function openCopilotPanel(){
+  const ov=document.getElementById('overlay');const cp=document.getElementById('copilot-panel');
+  renderCopilotPanelContent();
+  ov.classList.remove('hidden');ov.style.opacity='0';
+  setTimeout(function(){ov.style.opacity='1'},10);
+  cp.classList.add('open');
+}
+
+function switchCopilotTab(tab){
+  State.copilotTab=tab;
+  document.getElementById('tab-desc').className='flex-1 py-3 text-sm font-medium '+(tab==='desc'?'text-rose-700 border-b-2 border-rose-600 bg-rose-50':'text-gray-500 hover:text-rose-700');
+  document.getElementById('tab-analytics').className='flex-1 py-3 text-sm font-medium '+(tab==='analytics'?'text-rose-700 border-b-2 border-rose-600 bg-rose-50':'text-gray-500 hover:text-rose-700');
+  renderCopilotPanelContent();
+}
+
+function renderCopilotPanelContent(){
+  const el=document.getElementById('copilot-content');
+  if(!el) return;
+  if(State.copilotTab==='desc'){
+    el.innerHTML='<h3 class="font-semibold text-gray-800 mb-4">Gerar Descricao Automatica</h3>'+
+    '<div class="space-y-4">'+
+      '<div><label class="text-sm text-gray-600 mb-1.5 block">Nome do Produto *</label>'+
+        '<input id="cp-panel-name" type="text" placeholder="Ex: Vaso de Cerâmica Pintado" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-violet-400 outline-none text-sm"></div>'+
+      '<div><label class="text-sm text-gray-600 mb-1.5 block">Categoria *</label>'+
+        '<select id="cp-panel-cat" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-violet-400 outline-none bg-white text-sm cursor-pointer">'+
+          '<option value="">Selecione...</option>'+
+          getCategories().map(function(c){return '<option>'+c+'</option>'}).join('')+
+        '</select></div>'+
+      '<div><label class="text-sm text-gray-600 mb-1.5 block">Caracteristicas</label>'+
+        '<input id="cp-panel-features" type="text" placeholder="pintado a mao, 30cm, ceramica" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:border-violet-400 outline-none text-sm"></div>'+
+      '<button onclick="runCopilotPanelDesc()" class="w-full bg-violet-600 hover:bg-violet-500 text-white font-bold py-3.5 rounded-xl transition-all"><i class="fas fa-robot mr-2"></i>Gerar Descricao</button>'+
+    '</div>'+
+    '<div id="cp-panel-output" class="mt-5 hidden">'+
+      '<label class="text-sm font-semibold text-gray-700 block mb-2">Descricao Gerada:</label>'+
+      '<div id="cp-panel-text" class="bg-violet-50 border border-violet-200 rounded-xl p-4 text-sm text-gray-700 leading-relaxed min-h-24"></div>'+
+      '<div class="flex gap-2 mt-3">'+
+        '<button onclick="copyPanelDesc()" class="flex-1 text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 py-2.5 rounded-lg transition-colors"><i class="fas fa-copy mr-1.5"></i>Copiar</button>'+
+        '<button onclick="applyPanelDescToForm()" class="flex-1 text-xs bg-violet-600 hover:bg-violet-500 text-white py-2.5 rounded-lg transition-colors"><i class="fas fa-check mr-1.5"></i>Aplicar no Formulario</button>'+
+      '</div>'+
+    '</div>';
+  } else {
+    const orders=DB.orders();const products=DB.products();const totalRev=orders.reduce(function(s,o){return s+o.total},0);const topP=getTopProducts();
+    el.innerHTML='<h3 class="font-semibold text-gray-800 mb-4">Analise de Desempenho</h3>'+
+    '<div class="grid grid-cols-2 gap-3 mb-5">'+
+      [
+        {l:'Receita Total',v:fmt(totalRev),c:'text-rose-600'},
+        {l:'Pedidos',v:orders.length,c:'text-blue-600'},
+        {l:'Ticket Medio',v:fmt(totalRev/orders.length),c:'text-amber-600'},
+        {l:'Clientes',v:DB.customers().length,c:'text-violet-600'},
+      ].map(function(m){return '<div class="bg-gray-50 rounded-xl p-3 text-center"><div class="text-xs text-gray-400 mb-1">'+m.l+'</div><div class="font-bold '+m.c+'">'+m.v+'</div></div>'}).join('')+
+    '</div>'+
+    '<div class="mb-4"><div class="text-sm font-semibold text-gray-700 mb-3">Top Produtos</div>'+
+      topP.slice(0,5).map(function(p,i){return '<div class="flex justify-between items-center py-2 border-b border-gray-100 text-sm"><span class="text-gray-600">'+(i+1)+'. '+p.name.slice(0,25)+'...</span><span class="font-bold text-rose-700">'+fmt(p.revenue)+'</span></div>'}).join('')+
+    '</div>'+
+    generateInsights(orders,products);
+  }
+}
+
+let _panelDesc='';
+function runCopilotPanelDesc(){
+  const name=document.getElementById('cp-panel-name').value.trim();
+  const cat=document.getElementById('cp-panel-cat').value;
+  const features=document.getElementById('cp-panel-features').value.trim();
+  if(!name||!cat){showToast('Preencha nome e categoria','warn');return}
+  const output=document.getElementById('cp-panel-output');const textEl=document.getElementById('cp-panel-text');
+  output.classList.remove('hidden');textEl.innerHTML='<span class="text-violet-400">Gerando...</span>';
+  const templates=COPILOT_TEMPLATES[cat]||COPILOT_TEMPLATES['Cerâmica'];
+  const tpl=templates[Math.floor(Math.random()*templates.length)];
+  const featStr=features?', com '+features+', ':' ';
+  const result=tpl.replace(/{name}/g,name).replace(/{features}/g,featStr);
+  _panelDesc=result;
+  let i=0;let txt='';
+  const intv=setInterval(function(){
+    if(i<_panelDesc.length){txt+=_panelDesc[i];textEl.innerHTML=txt+'▍';i++;}
+    else{textEl.innerHTML=_panelDesc;clearInterval(intv);}
+  },12);
+}
+function copyPanelDesc(){if(_panelDesc)navigator.clipboard.writeText(_panelDesc).then(function(){showToast('Copiado!')})}
+function applyPanelDescToForm(){const ta=document.getElementById('desc-textarea');if(ta&&_panelDesc){ta.value=_panelDesc;closeAllPanels();showToast('Descricao aplicada!');_generatedDesc=_panelDesc}else{showToast('Abra o formulario de produto primeiro','warn')}}
+
+// ============================================================
+// INIT
+// ============================================================
+window.onload=function(){
+  // Migrate old localStorage data (from AgroVet) to new arts & crafts data
+  if(!localStorage.getItem('ac_migrated')){
+    var oldCats=localStorage.getItem('av_categories');
+    if(oldCats){
+      try{oldCats=JSON.parse(oldCats)}catch(e){oldCats=null}
+      if(oldCats&&Array.isArray(oldCats)&&(oldCats.indexOf('Racoes')>=0||oldCats.indexOf('Fertilizantes')>=0||oldCats.indexOf('Pet Shop')>=0)){
+        ['av_products','av_orders','av_customers','av_categories','av_cart','av_currentUser','av_filters'].forEach(function(k){localStorage.removeItem(k)});
+      }
+    }
+    localStorage.setItem('ac_migrated','1');
+  }
+  if(!DB.g('products')) DB.setProducts(DEFAULT_PRODUCTS);
+  if(!DB.g('orders')) DB.setOrders(DEFAULT_ORDERS);
+  if(!DB.g('customers')) DB.setCustomers(DEFAULT_CUSTOMERS);
+  if(!DB.g('categories')) DB.s('categories',DEFAULT_CATEGORIES);
+  navigate('catalog');
+  renderCartSidebar();
+  renderCategoryNavs();
+};
+</script>
+</body>
+</html>
